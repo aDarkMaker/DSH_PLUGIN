@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Oh-my-DSH",
+    "description": "Give your local app a small profile card: avatar, nickname, enabled switch, and an optional custom background image. Configure it in Settings under Profile skin. While signed out, loading, or when this plugin is disabled, the official account launcher remains in place. The custom launcher opens Settings; sign-out is available in the official account section. Changes are stored only on this computer and never change your account profile."
+  }
+}
