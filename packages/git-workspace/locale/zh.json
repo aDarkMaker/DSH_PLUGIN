@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git Init",
+    "description": "通过 Git 仓库地址添加工作区。在工作区标题栏点击 +，选择“open from URL”，粘贴 HTTPS、SSH 或 git@host:path 地址，选择保存位置后克隆并打开。私有仓库使用电脑上已有的 Git 凭据，插件不会询问或保存令牌。只克隆默认分支。本地文件夹入口以 Local 留在同一流程中。"
+  }
+}

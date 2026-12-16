@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-git-workspace
+      name: '@adarkmaker/dsh-plugin-git-workspace'

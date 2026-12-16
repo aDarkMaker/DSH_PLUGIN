@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Git Init",
+    "description": "Add a workspace from a Git repository address. In the Workspaces header, click +, choose open from URL, paste an HTTPS, SSH, or git@host:path address, choose where to save it, and clone. Private repositories use Git credentials already configured on this computer; the plugin never asks for or stores tokens. Only the default branch is cloned. Local selection stays available in the same flow."
+  }
+}
