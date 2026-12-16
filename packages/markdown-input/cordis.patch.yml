@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-markdown-input
+      name: '@adarkmaker/dsh-plugin-markdown-input'

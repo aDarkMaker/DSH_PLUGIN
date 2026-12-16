@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MarkDown Input",
+      "description": "Write ordinary task drafts in a rich, inline Markdown editor that replaces the official text composer. Headings, emphasis, strikethrough, inline code, links, lists, task lists, quotes, and code blocks render as you type; Markdown can also be pasted or entered with shortcuts such as `- ` and `# `. There is no visible formatting toolbar. Slash commands, attachments, reference chips, and busy command states switch to the official composer without discarding the draft, and a button returns to the Markdown editor when the draft is compatible again. The rich view replaces the whole composer bar, so its model, permission, attachment, and plugin controls are hidden while it is active; automatic fallback or disabling the plugin restores the official composer."
+  }
+}
