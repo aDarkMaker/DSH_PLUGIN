@@ -1,0 +1,25 @@
+{
+  "name": "@deepseek-ai/dsh-typert-protocol",
+  "version": "0.3.0-rc.3",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./lib/runtime/index.js"
+    },
+    "./types": {
+      "types": "./src/types.ts",
+      "default": "./lib/runtime/types.js"
+    },
+    "./remote-info": {
+      "types": "./src/remote-info.ts",
+      "default": "./lib/runtime/remote-info.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-error": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-util-values": "0.3.0-rc.3"
+  }
+}

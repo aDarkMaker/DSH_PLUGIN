@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "files": [],
+  "references": [
+    { "path": "./packages/typert-protocol/tsconfig.host.json" },
+    { "path": "./packages/git-workspace/tsconfig.host.json" },
+    { "path": "./packages/profile-skin/tsconfig.host.json" },
+    { "path": "./packages/markdown-input/tsconfig.host.json" }
+  ]
+}
