@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Design Mode",
+    "description": "Adds Design Mode and device viewports to DSH's built-in Browser: preview a local page at phone, tablet or custom sizes, annotate elements, CSS and text, then send a contextual change request to the agent."
+  }
+}

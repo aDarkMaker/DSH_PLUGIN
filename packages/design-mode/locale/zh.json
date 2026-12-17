@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Design Mode",
+    "description": "为 DSH 的内置浏览器添加 Design Mode 与设备视口：在手机/平板/自定义尺寸下浏览本地页面，直接标注元素、CSS 与文字，把带上下文的修改请求发送给智能体。"
+  }
+}

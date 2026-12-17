@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-design-mode
+      name: '@adarkmaker/dsh-plugin-design-mode'
