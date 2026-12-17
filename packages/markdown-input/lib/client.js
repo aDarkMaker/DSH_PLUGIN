@@ -61,7 +61,9 @@ var DI=Object.create;var{getPrototypeOf:$I,defineProperty:bl,getOwnPropertyNames
 }
 
 [data-composer-dock] {
+  box-sizing: border-box;
   width: 100%;
+  max-width: var(--dsh-composer-card-max-width, 860px);
   justify-content: space-between;
 }
 
