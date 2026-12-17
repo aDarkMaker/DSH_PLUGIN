@@ -3,12 +3,14 @@ import { createPortal } from 'react-dom'
 import { MarkdownEditor, type MarkdownEditorCommands } from './MarkdownEditor.tsx'
 import { referencesAfterEdit, type EditableOccurrence } from './draft-sync.ts'
 import type { zh } from './locales.ts'
+import type { InlineCommandRegistry, TriggerTier } from './inline-commands.ts'
 import cssText from './styles.css'
 
 type LocaleKey = keyof typeof zh
 type BusyEnter = 'queue' | 'steer'
 type ArbitrateKey = 'up' | 'down' | 'enter' | 'escape' | 'tab' | 'tabBack'
 type ArbitrateOutcome = 'consumed' | 'pick-highlighted' | 'pass'
+export type TrackTrigger = (draft: string, caret: number, tier: TriggerTier, draftRev: number) => void
 
 interface InputSnapshot {
   readonly draft: string
@@ -58,6 +60,8 @@ interface ComposerOverlayProps {
   readonly useFileUploads?: <T>(selector: (state: Record<string, UploadView | undefined>) => T) => T
   readonly resolveDraftAttachments?: (ids: readonly string[]) => readonly AttachmentView[]
   readonly addFiles?: (files: readonly File[], directories?: ReadonlySet<File>) => string | null
+  readonly inlineCommands?: InlineCommandRegistry
+  readonly trackTrigger?: TrackTrigger
   readonly t: (key: LocaleKey) => string
 }
 
@@ -72,7 +76,7 @@ const EMPTY_UPLOADS: Readonly<Record<string, UploadView | undefined>> = {}
 
 export function MarkdownComposerOverlay({
   sessionId, useInput, inputActions, useSession, keyboard, useBusyEnter, useFileUploads,
-  resolveDraftAttachments, addFiles, t,
+  resolveDraftAttachments, addFiles, inlineCommands, trackTrigger, t,
 }: ComposerOverlayProps) {
   const input = useInput(state => state)
   const running = useSession(state => state?.running === true)
@@ -82,7 +86,12 @@ export function MarkdownComposerOverlay({
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [chrome, setChrome] = useState<ChromeSnapshot>(EMPTY_CHROME)
   const [flash, setFlash] = useState<string | null>(null)
+  const [caretOffset, setCaretOffset] = useState<number | null>(null)
   const anchorRef = useRef<HTMLSpanElement | null>(null)
+  const draftRef = useRef('')
+  draftRef.current = input?.draft ?? ''
+  const inputActionsRef = useRef(inputActions)
+  inputActionsRef.current = inputActions
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current
@@ -128,6 +137,24 @@ export function MarkdownComposerOverlay({
     const timer = setTimeout(() => { setFlash(null) }, 2400)
     return () => { clearTimeout(timer) }
   }, [flash])
+
+  useEffect(() => {
+    if (inlineCommands === undefined) return
+    return inlineCommands.attach(sessionId, {
+      snapshot: () => ({ draft: draftRef.current }),
+      replace: text => { inputActionsRef.current?.setDraft(text) },
+    })
+  }, [inlineCommands, sessionId])
+
+  useEffect(() => {
+    if (trackTrigger === undefined || input === undefined || caretOffset === null) return
+    if (caretOffset < 0) {
+      trackTrigger(input.draft, input.draft.length, 'frozen', input.draftRev)
+      return
+    }
+    const tier: TriggerTier = input.phase === 'plain' || input.phase === 'claimed' ? input.phase : 'frozen'
+    trackTrigger(input.draft, Math.min(caretOffset, input.draft.length), tier, input.draftRev)
+  }, [input?.draft, input?.draftRev, input?.phase, caretOffset, trackTrigger])
 
   const attachments = input === undefined || resolveDraftAttachments === undefined
     ? []
@@ -210,6 +237,7 @@ export function MarkdownComposerOverlay({
             t={t}
             commands={commands}
             onMarkdownChange={markdownChanged}
+            onCaretChange={setCaretOffset}
           />
           {flash === null ? null : <div className="fm-embedNotice" role="status">{flash}</div>}
         </>,

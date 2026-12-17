@@ -17,6 +17,7 @@ import {
   $isTextNode,
   COMMAND_PRIORITY_CRITICAL,
   COMMAND_PRIORITY_HIGH,
+  $addUpdateTag,
   KEY_ARROW_DOWN_COMMAND,
   KEY_ARROW_UP_COMMAND,
   KEY_ENTER_COMMAND,
@@ -29,6 +30,8 @@ import {
 } from 'lexical'
 import { $generateNodesFromMarkdownString, $convertFromMarkdownString, $convertToMarkdownString } from '@lexical/markdown'
 import { MARKDOWN_NODES, MARKDOWN_THEME, MARKDOWN_TRANSFORMERS, looksLikeMarkdown } from './markdown.ts'
+import { $applyLineStartBlockShortcut, $hasLineStartBlockShortcut } from './block-shortcuts.ts'
+import { readCaretMarkdownOffset } from './trigger-caret.ts'
 
 type LocaleKey = 'editorLabel'
 type ArbitrateKey = 'up' | 'down' | 'enter' | 'escape' | 'tab' | 'tabBack'
@@ -52,9 +55,11 @@ export interface MarkdownEditorProps {
   readonly t: (key: LocaleKey) => string
   readonly commands: MarkdownEditorCommands
   readonly onMarkdownChange: (markdown: string) => void
+  readonly onCaretChange?: (offset: number | null) => void
 }
 
 const EXTERNAL_TAG = 'fm-external'
+const BLOCK_SHORTCUT_TAG = 'fm-block-shortcut'
 
 function topLevelOf(node: LexicalNode): LexicalNode {
   const root = $getRoot()
@@ -79,12 +84,14 @@ function caretAtDraftEnd(): boolean {
   return false
 }
 
-function EditorSurface({ markdown, editable, ariaLabel, placeholder, t, commands, onMarkdownChange }: MarkdownEditorProps) {
+function EditorSurface({
+  markdown, editable, ariaLabel, placeholder, t, commands, onMarkdownChange, onCaretChange,
+}: MarkdownEditorProps) {
   const [editor] = useLexicalComposerContext()
   const initialized = useRef(false)
   const synchronized = useRef('')
-  const latest = useRef({ editable, commands, onMarkdownChange })
-  latest.current = { editable, commands, onMarkdownChange }
+  const latest = useRef({ editable, commands, onMarkdownChange, onCaretChange })
+  latest.current = { editable, commands, onMarkdownChange, onCaretChange }
 
   useEffect(() => {
     const applyExternal = (value: string): void => {
@@ -109,8 +116,14 @@ function EditorSurface({ markdown, editable, ariaLabel, placeholder, t, commands
 
   useEffect(() => {
     return editor.registerUpdateListener(({ editorState, tags }) => {
-      if (tags.has(EXTERNAL_TAG)) return
       const next = editorState.read(() => $convertToMarkdownString(MARKDOWN_TRANSFORMERS))
+      latest.current.onCaretChange?.(readCaretMarkdownOffset(editor, next))
+      if (tags.has(EXTERNAL_TAG)) return
+      if (!tags.has(BLOCK_SHORTCUT_TAG) && editorState.read($hasLineStartBlockShortcut)) {
+        editor.update(() => {
+          if ($applyLineStartBlockShortcut()) $addUpdateTag(BLOCK_SHORTCUT_TAG)
+        })
+      }
       if (next === synchronized.current) return
       synchronized.current = next
       latest.current.onMarkdownChange(next)
@@ -205,8 +218,8 @@ function EditorSurface({ markdown, editable, ariaLabel, placeholder, t, commands
       })
       if (!submitHere) return false
     }
-    if (!latest.current.commands.canSubmit()) return false
     event?.preventDefault()
+    if (!latest.current.commands.canSubmit()) return true
     if (event?.repeat === true) return true
     latest.current.commands.submit(accelerated)
     return true
