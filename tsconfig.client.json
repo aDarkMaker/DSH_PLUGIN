@@ -5,6 +5,7 @@
     { "path": "./packages/git-workspace/tsconfig.client.json" },
     { "path": "./packages/profile-skin/tsconfig.client.json" },
     { "path": "./packages/markdown-input/tsconfig.client.json" },
-    { "path": "./packages/design-mode/tsconfig.client.json" }
+    { "path": "./packages/design-mode/tsconfig.client.json" },
+    { "path": "./packages/skills-rules/tsconfig.client.json" }
   ]
 }
