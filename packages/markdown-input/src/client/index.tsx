@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { en, NS, zh } from './locales.ts'
 import { MarkdownComposerOverlay, type TrackTrigger } from './view.tsx'
 import { InlineCommandRegistry, type InputTriggerRegistryLike } from './inline-commands.ts'
+import { UserMarkdownText } from './user-markdown.tsx'
 
 interface SlotEntry {
   readonly component: unknown
@@ -45,6 +46,13 @@ export const inject = ['slots', 'locale']
 
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'markdown-input: dictionaries')
+
+  ctx.slots.inject('conversation.user.text.node', () => ctx.slots.register({
+    name: 'conversation.user.text.node',
+    key: 'text',
+    priority: -1000,
+    locale: NS,
+  }, UserMarkdownText))
 
   let triggerService: InputTriggerRegistryLike | undefined
   let sessions: SessionsService | undefined
