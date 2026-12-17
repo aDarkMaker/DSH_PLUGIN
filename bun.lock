@@ -43,6 +43,17 @@
         "@deepseek-ai/cordis": "~4.2.1",
       },
     },
+    "packages/git-workflow": {
+      "name": "@adarkmaker/dsh-plugin-git-workflow",
+      "version": "0.1.0",
+      "dependencies": {
+        "lucide-react": "^1.94.0",
+      },
+      "peerDependencies": {
+        "@deepseek-ai/cordis": "~4.2.1",
+        "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.3",
+      },
+    },
     "packages/git-workspace": {
       "name": "@adarkmaker/dsh-plugin-git-workspace",
       "version": "0.1.0",
@@ -94,6 +105,8 @@
   },
   "packages": {
     "@adarkmaker/dsh-plugin-design-mode": ["@adarkmaker/dsh-plugin-design-mode@workspace:packages/design-mode"],
+
+    "@adarkmaker/dsh-plugin-git-workflow": ["@adarkmaker/dsh-plugin-git-workflow@workspace:packages/git-workflow"],
 
     "@adarkmaker/dsh-plugin-git-workspace": ["@adarkmaker/dsh-plugin-git-workspace@workspace:packages/git-workspace"],
 
@@ -244,6 +257,8 @@
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 
     "lexical": ["lexical@0.54.0", "", { "dependencies": { "@lexical/internal": "0.54.0" }, "peerDependencies": { "typescript": ">=5.2" }, "optionalPeers": ["typescript"] }, "sha512-yXOpv6g/XXxM1OPZHm0mdY3HQTmbDnrCZqvpGIaoACkVTt+jOK1dCMUxIHZFnHLDX1x2oUxzOHdT/wv4mzz5LQ=="],
+
+    "lucide-react": ["lucide-react@1.94.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" }, "optionalPeers": ["@types/react"] }, "sha512-24k8ZpNKUwjFWDVjNwywaE6Do7tWZNidqAk2oRWxvRd8u6xVOnmrcqUHpnwAJey76Kv3HHGZb0F/doLvuunJSQ=="],
 
     "lz-string": ["lz-string@1.5.0", "", { "bin": { "lz-string": "bin/bin.js" } }, "sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ=="],
 
