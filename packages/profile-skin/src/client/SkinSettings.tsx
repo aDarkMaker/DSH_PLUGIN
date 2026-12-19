@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent, type ReactElement } from 'react'
-import type { SkinAvatarKind, SkinErrorCode, SkinSnapshot } from '../types.ts'
+import { DEFAULT_SKIN_BRAND, isSkinBrand, type SkinAvatarKind, type SkinBrand, type SkinErrorCode, type SkinSnapshot } from '../types.ts'
+import { BrandGlyph } from './BrandSlots.tsx'
+import { BRAND_OPTIONS } from './brands.ts'
 import { SkinAvatar } from './avatar.tsx'
 import type { ProfileSkinClientStore } from './store.ts'
 import type { zh } from './locales.ts'
@@ -9,6 +11,8 @@ type LocaleKey = keyof typeof zh
 
 interface Draft {
   readonly enabled: boolean
+  readonly brandingEnabled: boolean
+  readonly brand: SkinBrand
   readonly nickname: string
   readonly avatarKind: SkinAvatarKind
   readonly customAvatarDataUrl: string
@@ -22,6 +26,7 @@ export interface SkinSettingsProps {
 
 const ERROR_KEYS: Record<SkinErrorCode, LocaleKey> = {
   'avatar-kind-invalid': 'errorAvatarKindInvalid',
+  'brand-invalid': 'errorBrandInvalid',
   'nickname-invalid': 'errorNicknameInvalid',
   'nickname-too-long': 'errorNicknameTooLong',
   'avatar-required': 'errorAvatarRequired',
@@ -41,6 +46,8 @@ const BACKGROUND_EDGE = 1920
 function fromSnapshot(snapshot: SkinSnapshot): Draft {
   return {
     enabled: snapshot.enabled,
+    brandingEnabled: snapshot.brandingEnabled === true,
+    brand: isSkinBrand(snapshot.brand) ? snapshot.brand : DEFAULT_SKIN_BRAND,
     nickname: snapshot.nickname,
     avatarKind: snapshot.avatarKind,
     customAvatarDataUrl: snapshot.customAvatarDataUrl,
@@ -50,6 +57,8 @@ function fromSnapshot(snapshot: SkinSnapshot): Draft {
 
 function sameDraft(draft: Draft, snapshot: SkinSnapshot): boolean {
   return draft.enabled === snapshot.enabled
+    && draft.brandingEnabled === snapshot.brandingEnabled
+    && draft.brand === snapshot.brand
     && draft.nickname === snapshot.nickname
     && draft.avatarKind === snapshot.avatarKind
     && draft.customAvatarDataUrl === snapshot.customAvatarDataUrl
@@ -185,6 +194,8 @@ export function SkinSettings({ store, t }: SkinSettingsProps) {
     setSaved(false)
     const result = await store.save({
       enabled: draft.enabled,
+      brandingEnabled: draft.brandingEnabled,
+      brand: draft.brand,
       nickname: draft.nickname,
       avatarKind: draft.avatarKind,
       ...(draft.avatarKind === 'custom' && draft.customAvatarDataUrl !== skin.customAvatarDataUrl
@@ -284,7 +295,7 @@ export function SkinSettings({ store, t }: SkinSettingsProps) {
 
   const dirty = !sameDraft(draft, skin)
   const canSave = dirty && !busy
-  const canReset = !busy && (dirty || skin.enabled || skin.nickname !== '' || skin.customAvatarDataUrl !== '' || skin.customBackgroundDataUrl !== '')
+  const canReset = !busy && (dirty || skin.enabled || skin.brandingEnabled || skin.nickname !== '' || skin.customAvatarDataUrl !== '' || skin.customBackgroundDataUrl !== '')
   const saveState = saved ? 'saved' : saving && !resetting ? 'saving' : 'idle'
   const saveLabel = t(saveState === 'saved' ? 'saved' : saveState === 'saving' ? 'saving' : 'save')
   const previewSkin = {
@@ -344,9 +355,50 @@ export function SkinSettings({ store, t }: SkinSettingsProps) {
             </div>
           </div>
           {notice !== null && <div className="gps-alert" role="alert">{t(ERROR_KEYS[notice])}</div>}
-          <div className="gps-wallpaper">
+          <section className="gps-branding" aria-labelledby="gps-branding-title">
+            <div className="gps-brandingHead">
+              <h3 className="gps-brandingTitle" id="gps-branding-title">{t('branding')}</h3>
+              <div className="gps-enable">
+                <span className="gps-enableLabel">{t('enable')}</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={draft.brandingEnabled}
+                  aria-label={t('brandingEnable')}
+                  className="gps-switch"
+                  disabled={busy}
+                  onClick={() => { edit({ brandingEnabled: !draft.brandingEnabled }) }}
+                >
+                  <span className="gps-switchThumb" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <fieldset className="gps-brandList" disabled={busy || !draft.brandingEnabled}>
+              <legend className="gps-srOnly">{t('brand')}</legend>
+              <div className="gps-brandGrid">
+                {BRAND_OPTIONS.map(option => {
+                  const selected = draft.brand === option.id
+                  return (
+                    <label key={option.id} className={`gps-brandOption${selected ? ' gps-brandOptionActive' : ''}`}>
+                      <input
+                        className="gps-brandRadio"
+                        type="radio"
+                        name="gps-brand"
+                        value={option.id}
+                        checked={selected}
+                        onChange={() => { edit({ brand: option.id }) }}
+                      />
+                      <BrandGlyph brand={option.id} size={18} />
+                      <span className="gps-brandOptionLabel">{option.label}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+          </section>
+          <section className="gps-wallpaper" aria-labelledby="gps-wallpaper-title">
             <div className="gps-wallpaperHead">
-              <span className="gps-wallpaperLabel">{t('background')}</span>
+              <h3 className="gps-wallpaperLabel" id="gps-wallpaper-title">{t('background')}</h3>
               {draft.customBackgroundDataUrl !== '' && (
                 <button
                   type="button"
@@ -393,7 +445,7 @@ export function SkinSettings({ store, t }: SkinSettingsProps) {
               tabIndex={-1}
               onChange={(event) => { void handleBackgroundFile(event) }}
             />
-          </div>
+          </section>
           <div className="gps-actions">
             <div className="gps-actionsEnd">
               <button

@@ -6,6 +6,7 @@ import { createProfileSkinStore, type AccountDisplay, type AccountProfileDisplay
 import { installProfileBackground, type BackgroundThemeService } from './background.ts'
 import { SkinSettings } from './SkinSettings.tsx'
 import { PROFILE_SKIN_SECTION, SkinLauncher } from './SkinLauncher.tsx'
+import { SidebarBrandMark, SidebarBrandName } from './BrandSlots.tsx'
 
 type RemoteResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }
 
@@ -117,6 +118,39 @@ export async function apply(ctx: ClientContext): Promise<void> {
       locale: NS,
       inject: () => ({ store }),
     }, SkinSettings))
+
+    scope.slots.inject('sidebar.brand.mark', () => scope.slots.inject('sidebar.brand.name', () => {
+      let disposeBrand: (() => void) | undefined
+      const syncBrand = () => {
+        const enabled = store.getSnapshot().skin?.brandingEnabled === true
+        if (enabled && disposeBrand === undefined) {
+          const removeMark = scope.slots.register({
+            name: 'sidebar.brand.mark',
+            priority: -100,
+            inject: () => ({ store }),
+          }, SidebarBrandMark)
+          const removeName = scope.slots.register({
+            name: 'sidebar.brand.name',
+            priority: -100,
+            inject: () => ({ store }),
+          }, SidebarBrandName)
+          disposeBrand = () => {
+            removeName()
+            removeMark()
+          }
+        } else if (!enabled && disposeBrand !== undefined) {
+          disposeBrand()
+          disposeBrand = undefined
+        }
+      }
+      const off = store.subscribe(syncBrand)
+      syncBrand()
+      return () => {
+        off()
+        disposeBrand?.()
+        disposeBrand = undefined
+      }
+    }))
 
     scope.inject(['theme'], (themeScope) => {
       themeScope.effect(() => installProfileBackground(themeScope.theme, store), 'profile-skin: background')

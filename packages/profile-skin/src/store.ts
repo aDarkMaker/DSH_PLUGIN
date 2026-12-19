@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { SaveSkinRequest, SkinAvatarKind, SkinErrorCode, SkinResult, SkinSnapshot } from './types.ts'
+import { DEFAULT_SKIN_BRAND, isSkinBrand, type SaveSkinRequest, type SkinAvatarKind, type SkinBrand, type SkinErrorCode, type SkinResult, type SkinSnapshot } from './types.ts'
 
 const MAX_NICKNAME_GRAPHEMES = 32
 const MAX_AVATAR_BYTES = 512 * 1024
 const MAX_AVATAR_DATA_URL_LENGTH = 720_000
 const MAX_BACKGROUND_BYTES = 2 * 1024 * 1024
 const MAX_BACKGROUND_DATA_URL_LENGTH = 2_750_000
-const STATE_VERSION = 3
+const STATE_VERSION = 4
 const AVATAR_FILE = /^avatar-[A-Za-z0-9-]+\.(?:png|jpg|webp)$/u
 const BACKGROUND_FILE = /^background-[A-Za-z0-9-]+\.(?:png|jpg|webp)$/u
 const DATA_URL = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/u
@@ -18,6 +18,8 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 interface StoredSkin {
   readonly version: number
   readonly enabled: boolean
+  readonly brandingEnabled: boolean
+  readonly brand: SkinBrand
   readonly nickname: string
   readonly avatarKind: SkinAvatarKind
   readonly avatarFile: string
@@ -32,6 +34,8 @@ interface DecodedImage {
 const DEFAULT_STORED: StoredSkin = {
   version: STATE_VERSION,
   enabled: false,
+  brandingEnabled: false,
+  brand: DEFAULT_SKIN_BRAND,
   nickname: '',
   avatarKind: 'official',
   avatarFile: '',
@@ -68,11 +72,15 @@ function sanitizeStored(value: unknown): StoredSkin {
   const nickname = normalized?.ok === true ? normalized.value : ''
   const storedKind = candidate.avatarKind
   const avatarKind: SkinAvatarKind = storedKind === 'custom' ? 'custom' : 'official'
+  const brandingEnabled = candidate.brandingEnabled === true
+  const brand = isSkinBrand(candidate.brand) ? candidate.brand : DEFAULT_SKIN_BRAND
   const avatarFile = typeof candidate.avatarFile === 'string' && AVATAR_FILE.test(candidate.avatarFile) ? candidate.avatarFile : ''
   const backgroundFile = typeof candidate.backgroundFile === 'string' && BACKGROUND_FILE.test(candidate.backgroundFile) ? candidate.backgroundFile : ''
   return {
     version: STATE_VERSION,
     enabled,
+    brandingEnabled,
+    brand,
     nickname,
     avatarKind,
     avatarFile,
@@ -224,6 +232,8 @@ export class ProfileSkinStore {
     const enabled = state.enabled && (state.nickname !== '' || avatarKind !== 'official' || background !== undefined)
     return {
       enabled,
+      brandingEnabled: state.brandingEnabled,
+      brand: state.brand,
       nickname: state.nickname,
       avatarKind,
       avatarRevision: avatar?.file ?? '',
@@ -246,7 +256,10 @@ export class ProfileSkinStore {
     }
     const kind = request.avatarKind
     if (kind !== 'official' && kind !== 'custom') return failure('avatar-kind-invalid', 'Choose the account avatar or a local image.')
+    if (request.brand !== undefined && !isSkinBrand(request.brand)) return failure('brand-invalid', 'Choose a supported brand.')
     const previous = await this.readStored()
+    const brandingEnabled = request.brandingEnabled === undefined ? previous.brandingEnabled : request.brandingEnabled === true
+    const brand = request.brand ?? previous.brand
     const existingFile = await this.existingImageFile(previous.avatarFile)
     const existingBackground = await this.existingImageFile(previous.backgroundFile)
     let newAvatar: { readonly file: string; readonly temporary: string } | undefined
@@ -293,6 +306,8 @@ export class ProfileSkinStore {
     const next: StoredSkin = {
       version: STATE_VERSION,
       enabled: request.enabled,
+      brandingEnabled,
+      brand,
       nickname: normalized.value,
       avatarKind: kind,
       avatarFile,

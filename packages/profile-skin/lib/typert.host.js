@@ -8,6 +8,8 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_clearSkin_result$schema = 
   'ok': z.boolean().readonly(),
   'snapshot': z.object({
   'enabled': z.boolean().readonly(),
+  'brandingEnabled': z.boolean().readonly(),
+  'brand': z.union([z.literal("claude"), z.literal("cursor"), z.literal("codex"), z.literal("github-copilot"), z.literal("gemini-cli"), z.literal("windsurf"), z.literal("cline"), z.literal("opencode"), z.literal("zed"), z.literal("trae"), z.literal("amp"), z.literal("jetbrains")]).readonly(),
   'nickname': z.string().readonly(),
   'avatarKind': z.union([z.literal("official"), z.literal("custom")]).readonly(),
   'avatarRevision': z.string().readonly(),
@@ -16,7 +18,7 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_clearSkin_result$schema = 
   'customBackgroundDataUrl': z.string().readonly(),
 }).readonly().optional(),
   'error': z.object({
-  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
+  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("brand-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
   'message': z.string().readonly(),
 }).readonly().optional(),
 }))
@@ -25,6 +27,8 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_readSkin_result$schema = (
   'ok': z.boolean().readonly(),
   'snapshot': z.object({
   'enabled': z.boolean().readonly(),
+  'brandingEnabled': z.boolean().readonly(),
+  'brand': z.union([z.literal("claude"), z.literal("cursor"), z.literal("codex"), z.literal("github-copilot"), z.literal("gemini-cli"), z.literal("windsurf"), z.literal("cline"), z.literal("opencode"), z.literal("zed"), z.literal("trae"), z.literal("amp"), z.literal("jetbrains")]).readonly(),
   'nickname': z.string().readonly(),
   'avatarKind': z.union([z.literal("official"), z.literal("custom")]).readonly(),
   'avatarRevision': z.string().readonly(),
@@ -33,13 +37,15 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_readSkin_result$schema = (
   'customBackgroundDataUrl': z.string().readonly(),
 }).readonly().optional(),
   'error': z.object({
-  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
+  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("brand-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
   'message': z.string().readonly(),
 }).readonly().optional(),
 }))
 let _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0$schema$value
 const _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0$schema = () => (_adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0$schema$value ??= z.object({
   'enabled': z.boolean().readonly(),
+  'brandingEnabled': z.boolean().readonly().optional(),
+  'brand': z.union([z.literal("claude"), z.literal("cursor"), z.literal("codex"), z.literal("github-copilot"), z.literal("gemini-cli"), z.literal("windsurf"), z.literal("cline"), z.literal("opencode"), z.literal("zed"), z.literal("trae"), z.literal("amp"), z.literal("jetbrains")]).readonly().optional(),
   'nickname': z.string().readonly(),
   'avatarKind': z.union([z.literal("official"), z.literal("custom")]).readonly(),
   'customAvatarDataUrl': z.string().readonly().optional(),
@@ -51,6 +57,8 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_result$schema = 
   'ok': z.boolean().readonly(),
   'snapshot': z.object({
   'enabled': z.boolean().readonly(),
+  'brandingEnabled': z.boolean().readonly(),
+  'brand': z.union([z.literal("claude"), z.literal("cursor"), z.literal("codex"), z.literal("github-copilot"), z.literal("gemini-cli"), z.literal("windsurf"), z.literal("cline"), z.literal("opencode"), z.literal("zed"), z.literal("trae"), z.literal("amp"), z.literal("jetbrains")]).readonly(),
   'nickname': z.string().readonly(),
   'avatarKind': z.union([z.literal("official"), z.literal("custom")]).readonly(),
   'avatarRevision': z.string().readonly(),
@@ -59,13 +67,15 @@ const _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_result$schema = 
   'customBackgroundDataUrl': z.string().readonly(),
 }).readonly().optional(),
   'error': z.object({
-  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
+  'code': z.union([z.literal("avatar-kind-invalid"), z.literal("brand-invalid"), z.literal("nickname-invalid"), z.literal("nickname-too-long"), z.literal("avatar-required"), z.literal("image-too-large"), z.literal("image-invalid"), z.literal("background-too-large"), z.literal("background-invalid"), z.literal("nothing-customized"), z.literal("storage-failed")]).readonly(),
   'message': z.string().readonly(),
 }).readonly().optional(),
 }))
 let _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0_strict$schema$value
 const _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0_strict$schema$value ??= z.strictObject({
   'enabled': z.boolean().readonly(),
+  'brandingEnabled': z.boolean().readonly().optional(),
+  'brand': z.union([z.literal("claude"), z.literal("cursor"), z.literal("codex"), z.literal("github-copilot"), z.literal("gemini-cli"), z.literal("windsurf"), z.literal("cline"), z.literal("opencode"), z.literal("zed"), z.literal("trae"), z.literal("amp"), z.literal("jetbrains")]).readonly().optional(),
   'nickname': z.string().readonly(),
   'avatarKind': z.union([z.literal("official"), z.literal("custom")]).readonly(),
   'customAvatarDataUrl': z.string().readonly().optional(),
@@ -85,7 +95,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@adarkmaker/dsh-plugin-profile-skin/types#SkinResult',
         create: _adarkmaker_dsh_plugin_profile_skin_profileSkin_clearSkin_result$schema,
-        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"brandingEnabled":{"type":"boolean"},"brand":{"type":"string","enum":["claude","cursor","codex","github-copilot","gemini-cli","windsurf","cline","opencode","zed","trae","amp","jetbrains"]},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","brandingEnabled","brand","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","brand-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/profile-skin/src/index.ts","line":34,"column":3},
     },
@@ -98,7 +108,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@adarkmaker/dsh-plugin-profile-skin/types#SkinResult',
         create: _adarkmaker_dsh_plugin_profile_skin_profileSkin_readSkin_result$schema,
-        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"brandingEnabled":{"type":"boolean"},"brand":{"type":"string","enum":["claude","cursor","codex","github-copilot","gemini-cli","windsurf","cline","opencode","zed","trae","amp","jetbrains"]},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","brandingEnabled","brand","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","brand-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/profile-skin/src/index.ts","line":24,"column":3},
     },
@@ -113,13 +123,13 @@ const $remote = createTypertRemoteInfo({
             mode: 'strict',
             typeSymbol: '@adarkmaker/dsh-plugin-profile-skin/types#SaveSkinRequest',
             create: _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0$schema,
-            jsonSchema: {"type":"object","properties":{"enabled":{"type":"boolean"},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"customAvatarDataUrl":{"type":"string"},"customBackgroundDataUrl":{"type":"string"},"removeBackground":{"type":"boolean"}},"required":["enabled","nickname","avatarKind"],"additionalProperties":true},
+            jsonSchema: {"type":"object","properties":{"enabled":{"type":"boolean"},"brandingEnabled":{"type":"boolean"},"brand":{"type":"string","enum":["claude","cursor","codex","github-copilot","gemini-cli","windsurf","cline","opencode","zed","trae","amp","jetbrains"]},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"customAvatarDataUrl":{"type":"string"},"customBackgroundDataUrl":{"type":"string"},"removeBackground":{"type":"boolean"}},"required":["enabled","nickname","avatarKind"],"additionalProperties":true},
           },
           strictCodec: {
             mode: 'strict',
             typeSymbol: '@adarkmaker/dsh-plugin-profile-skin/types#SaveSkinRequest',
             create: _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_parameter_0_strict$schema,
-            jsonSchema: {"type":"object","properties":{"enabled":{"type":"boolean"},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"customAvatarDataUrl":{"type":"string"},"customBackgroundDataUrl":{"type":"string"},"removeBackground":{"type":"boolean"}},"required":["enabled","nickname","avatarKind"],"additionalProperties":false},
+            jsonSchema: {"type":"object","properties":{"enabled":{"type":"boolean"},"brandingEnabled":{"type":"boolean"},"brand":{"type":"string","enum":["claude","cursor","codex","github-copilot","gemini-cli","windsurf","cline","opencode","zed","trae","amp","jetbrains"]},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"customAvatarDataUrl":{"type":"string"},"customBackgroundDataUrl":{"type":"string"},"removeBackground":{"type":"boolean"}},"required":["enabled","nickname","avatarKind"],"additionalProperties":false},
           },
         },
       ],
@@ -127,7 +137,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@adarkmaker/dsh-plugin-profile-skin/types#SkinResult',
         create: _adarkmaker_dsh_plugin_profile_skin_profileSkin_writeSkin_result$schema,
-        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"snapshot":{"type":"object","properties":{"enabled":{"type":"boolean"},"brandingEnabled":{"type":"boolean"},"brand":{"type":"string","enum":["claude","cursor","codex","github-copilot","gemini-cli","windsurf","cline","opencode","zed","trae","amp","jetbrains"]},"nickname":{"type":"string"},"avatarKind":{"type":"string","enum":["official","custom"]},"avatarRevision":{"type":"string"},"customAvatarDataUrl":{"type":"string"},"backgroundRevision":{"type":"string"},"customBackgroundDataUrl":{"type":"string"}},"required":["enabled","brandingEnabled","brand","nickname","avatarKind","avatarRevision","customAvatarDataUrl","backgroundRevision","customBackgroundDataUrl"],"additionalProperties":true},"error":{"type":"object","properties":{"code":{"type":"string","enum":["avatar-kind-invalid","brand-invalid","nickname-invalid","nickname-too-long","avatar-required","image-too-large","image-invalid","background-too-large","background-invalid","nothing-customized","storage-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/profile-skin/src/index.ts","line":29,"column":3},
     },
@@ -166,11 +176,15 @@ export const TYPERT = {
         "types": [
           {
             "name": "SaveSkinRequest",
-            "declaration": "export interface SaveSkinRequest {\n    readonly enabled: boolean;\n    readonly nickname: string;\n    readonly avatarKind: SkinAvatarKind;\n    readonly customAvatarDataUrl?: string;\n    readonly customBackgroundDataUrl?: string;\n    readonly removeBackground?: boolean;\n}"
+            "declaration": "export interface SaveSkinRequest {\n    readonly enabled: boolean;\n    readonly brandingEnabled?: boolean;\n    readonly brand?: SkinBrand;\n    readonly nickname: string;\n    readonly avatarKind: SkinAvatarKind;\n    readonly customAvatarDataUrl?: string;\n    readonly customBackgroundDataUrl?: string;\n    readonly removeBackground?: boolean;\n}"
           },
           {
             "name": "SkinAvatarKind",
             "declaration": "export type SkinAvatarKind = 'official' | 'custom';"
+          },
+          {
+            "name": "SkinBrand",
+            "declaration": "export type SkinBrand = (typeof SKIN_BRAND_IDS)[number];"
           },
           {
             "name": "SkinError",
@@ -178,7 +192,7 @@ export const TYPERT = {
           },
           {
             "name": "SkinErrorCode",
-            "declaration": "export type SkinErrorCode = 'avatar-kind-invalid' | 'nickname-invalid' | 'nickname-too-long' | 'avatar-required' | 'image-too-large' | 'image-invalid' | 'background-too-large' | 'background-invalid' | 'nothing-customized' | 'storage-failed';"
+            "declaration": "export type SkinErrorCode = 'avatar-kind-invalid' | 'brand-invalid' | 'nickname-invalid' | 'nickname-too-long' | 'avatar-required' | 'image-too-large' | 'image-invalid' | 'background-too-large' | 'background-invalid' | 'nothing-customized' | 'storage-failed';"
           },
           {
             "name": "SkinResult",
@@ -186,7 +200,7 @@ export const TYPERT = {
           },
           {
             "name": "SkinSnapshot",
-            "declaration": "export interface SkinSnapshot {\n    readonly enabled: boolean;\n    readonly nickname: string;\n    readonly avatarKind: SkinAvatarKind;\n    readonly avatarRevision: string;\n    readonly customAvatarDataUrl: string;\n    readonly backgroundRevision: string;\n    readonly customBackgroundDataUrl: string;\n}"
+            "declaration": "export interface SkinSnapshot {\n    readonly enabled: boolean;\n    readonly brandingEnabled: boolean;\n    readonly brand: SkinBrand;\n    readonly nickname: string;\n    readonly avatarKind: SkinAvatarKind;\n    readonly avatarRevision: string;\n    readonly customAvatarDataUrl: string;\n    readonly backgroundRevision: string;\n    readonly customBackgroundDataUrl: string;\n}"
           }
         ]
       }

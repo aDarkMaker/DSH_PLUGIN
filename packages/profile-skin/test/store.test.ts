@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { ProfileSkinStore } from '../src/store.ts'
@@ -29,6 +29,8 @@ describe('ProfileSkinStore', () => {
       ok: true,
       snapshot: {
         enabled: false,
+        brandingEnabled: false,
+        brand: 'claude',
         nickname: '',
         avatarKind: 'official',
         avatarRevision: '',
@@ -141,6 +143,8 @@ describe('ProfileSkinStore', () => {
     expect(reset.ok).toBe(true)
     expect(reset.snapshot).toMatchObject({
       enabled: false,
+      brandingEnabled: false,
+      brand: 'claude',
       nickname: '',
       avatarKind: 'official',
       customAvatarDataUrl: '',
@@ -148,5 +152,59 @@ describe('ProfileSkinStore', () => {
       customBackgroundDataUrl: '',
     })
     expect(await readdir(directory)).toEqual(['skin.json'])
+  })
+
+  test('persists the independent brand replacement and keeps the old official brand as default', async () => {
+    const { store } = await storeInTemporaryDirectory()
+    const enabled = await store.save({
+      enabled: false,
+      nickname: '',
+      avatarKind: 'official',
+      brandingEnabled: true,
+    })
+    expect(enabled.ok).toBe(true)
+    expect(enabled.snapshot).toMatchObject({
+      enabled: false,
+      brandingEnabled: true,
+      brand: 'claude',
+    })
+    const cursor = await store.save({
+      enabled: false,
+      nickname: '',
+      avatarKind: 'official',
+      brand: 'cursor',
+    })
+    expect(cursor.ok).toBe(true)
+    expect(cursor.snapshot).toMatchObject({
+      enabled: false,
+      brandingEnabled: true,
+      brand: 'cursor',
+    })
+    expect(await store.save({
+      enabled: false,
+      nickname: '',
+      avatarKind: 'official',
+      brand: 'not-a-brand' as never,
+    })).toMatchObject({ ok: false, error: { code: 'brand-invalid' } })
+  })
+
+  test('upgrades old skin.json without brand fields to the disabled Claude default', async () => {
+    const { store, directory } = await storeInTemporaryDirectory()
+    await writeFile(path.join(directory, 'skin.json'), JSON.stringify({
+      version: 3,
+      enabled: false,
+      nickname: 'old',
+      avatarKind: 'official',
+      avatarFile: '',
+      backgroundFile: '',
+      brand: 'unknown',
+    }))
+    const result = await store.get()
+    expect(result.ok).toBe(true)
+    expect(result.snapshot).toMatchObject({
+      nickname: 'old',
+      brandingEnabled: false,
+      brand: 'claude',
+    })
   })
 })

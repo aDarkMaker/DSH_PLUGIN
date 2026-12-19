@@ -1,4 +1,4 @@
-import type { SaveSkinRequest, SkinResult } from './types.ts';
+import { type SaveSkinRequest, type SkinResult } from './types.ts';
 export declare class ProfileSkinStore {
     private readonly stateFile;
     private readonly directory;

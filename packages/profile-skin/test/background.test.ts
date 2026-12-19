@@ -5,6 +5,8 @@ import { backgroundImageOf, installProfileBackground, type BackgroundThemeServic
 
 const snapshot: SkinSnapshot = {
   enabled: true,
+  brandingEnabled: false,
+  brand: 'claude',
   nickname: '',
   avatarKind: 'official',
   avatarRevision: '',

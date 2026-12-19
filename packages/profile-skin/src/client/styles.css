@@ -22,6 +22,94 @@
   background: var(--dsw-alias-settings-card-fill);
 }
 
+.gps-branding {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-settings-card-fill);
+}
+
+.gps-brandingHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.gps-brandingTitle {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.gps-brandList {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gps-brandList:disabled {
+  opacity: 0.55;
+}
+
+.gps-brandGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.gps-brandOption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 0.5px solid transparent;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.gps-brandList:not(:disabled) .gps-brandOption:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gps-brandOptionActive {
+  border-color: var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+  font-weight: 500;
+}
+
+.gps-brandOptionLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-brandRadio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
 .gps-avatarButton {
   position: relative;
   display: inline-flex;
@@ -155,8 +243,11 @@
 .gps-wallpaper {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
+  border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-alias-settings-card-fill);
 }
 
 .gps-wallpaperHead {
@@ -168,8 +259,9 @@
 }
 
 .gps-wallpaperLabel {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
   font-weight: 500;
   line-height: 18px;
 }
@@ -435,6 +527,7 @@
 .gps-wallpaperAdd:focus-visible,
 .gps-wallpaperPreview:focus-visible,
 .gps-wallpaperAction:focus-visible,
+.gps-brandOption:has(.gps-brandRadio:focus-visible),
 .gps-launcherTrigger:focus-visible {
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;

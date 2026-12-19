@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import type { SaveSkinRequest, SkinResult, SkinSnapshot } from '../src/types.ts'
+import { DEFAULT_SKIN_BRAND, SKIN_BRAND_IDS, type SaveSkinRequest, type SkinResult, type SkinSnapshot } from '../src/types.ts'
+import { BRAND_OPTIONS } from '../src/client/brands.ts'
 import { createProfileSkinStore, type SkinApi } from '../src/client/store.ts'
 import type { AccountDisplay } from '../src/client/store.ts'
 
 const initial: SkinSnapshot = {
   enabled: false,
+  brandingEnabled: false,
+  brand: 'claude',
   nickname: '',
   avatarKind: 'official',
   avatarRevision: '',
@@ -43,6 +46,12 @@ function fakeApi(overrides: Partial<SkinApi> = {}): SkinApi & { readonly saved: 
 }
 
 describe('profile skin client store', () => {
+  test('offers every supported brand once, with Claude first and as the default', () => {
+    expect(BRAND_OPTIONS.map(option => option.id)).toEqual([...SKIN_BRAND_IDS])
+    expect(BRAND_OPTIONS[0]?.id).toBe(DEFAULT_SKIN_BRAND)
+    expect(BRAND_OPTIONS.every(option => option.label.trim().length > 0)).toBe(true)
+  })
+
   test('loads, saves and resets snapshots while notifying subscribers', async () => {
     const api = fakeApi()
     const store = createProfileSkinStore(api)

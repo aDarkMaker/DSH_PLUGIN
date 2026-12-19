@@ -6,6 +6,9 @@ export const zh = {
   enable: '启用',
   changeAvatar: '更换头像',
   background: '背景',
+  branding: 'Logo',
+  brandingEnable: '启用 Logo 替换',
+  brand: '品牌',
   addBackground: '添加背景',
   change: '更换',
   remove: '移除',
@@ -29,6 +32,7 @@ export const zh = {
   errorBackgroundInvalid: '无法读取背景图片。',
   errorNothingCustomized: '先设置昵称、头像或背景。',
   errorAvatarKindInvalid: '头像来源无效。',
+  errorBrandInvalid: '品牌选项无效。',
 }
 
 export const en: Record<keyof typeof zh, string> = {
@@ -37,6 +41,9 @@ export const en: Record<keyof typeof zh, string> = {
   enable: 'Enabled',
   changeAvatar: 'Change avatar',
   background: 'Background',
+  branding: 'Logo',
+  brandingEnable: 'Enable Logo replacement',
+  brand: 'Brand',
   addBackground: 'Add background',
   change: 'Change',
   remove: 'Remove',
@@ -60,4 +67,5 @@ export const en: Record<keyof typeof zh, string> = {
   errorBackgroundInvalid: 'The background image could not be read.',
   errorNothingCustomized: 'Set a nickname, avatar, or background first.',
   errorAvatarKindInvalid: 'The avatar source is invalid.',
+  errorBrandInvalid: 'The brand selection is invalid.',
 }
