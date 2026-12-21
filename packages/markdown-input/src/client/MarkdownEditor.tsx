@@ -31,6 +31,7 @@ import {
 import { $generateNodesFromMarkdownString, $convertFromMarkdownString, $convertToMarkdownString } from '@lexical/markdown'
 import { MARKDOWN_NODES, MARKDOWN_THEME, MARKDOWN_TRANSFORMERS, looksLikeMarkdown } from './markdown.ts'
 import { $applyLineStartBlockShortcut, $hasLineStartBlockShortcut } from './block-shortcuts.ts'
+import { isSubmitEnter } from './enter-shortcut.ts'
 import { readCaretMarkdownOffset } from './trigger-caret.ts'
 
 type LocaleKey = 'editorLabel'
@@ -197,31 +198,16 @@ function EditorSurface({
   }, COMMAND_PRIORITY_CRITICAL), [editor])
 
   useEffect(() => editor.registerCommand(KEY_ENTER_COMMAND, (event) => {
-    if (event !== null) {
-      const altGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph')
-      if (event.altKey || altGraph || (event.ctrlKey && event.metaKey)
-        || (event.shiftKey && (event.ctrlKey || event.metaKey))) return true
-      if (event.shiftKey) return false
-      if (isComposing(event)) return true
-    }
+    if (event !== null && isComposing(event)) return true
     if (latest.current.commands.arbitrate('enter', false) !== 'pass') {
       event?.preventDefault()
       return true
     }
-    const accelerated = event?.ctrlKey === true || event?.metaKey === true
-    if (!accelerated) {
-      let submitHere = false
-      editor.getEditorState().read(() => {
-        const selection = $getSelection()
-        if (!$isRangeSelection(selection)) return
-        submitHere = topLevelOf(selection.anchor.getNode()).getType() === 'paragraph'
-      })
-      if (!submitHere) return false
-    }
-    event?.preventDefault()
+    if (event === null || !isSubmitEnter(event)) return false
+    event.preventDefault()
     if (!latest.current.commands.canSubmit()) return true
-    if (event?.repeat === true) return true
-    latest.current.commands.submit(accelerated)
+    if (event.repeat === true) return true
+    latest.current.commands.submit(true)
     return true
   }, COMMAND_PRIORITY_CRITICAL), [editor])
 

@@ -14,7 +14,9 @@ Writing in the editor calls `InputActions.setDraft` with the Markdown projection
 
 The official slash source drops Host commands that declare an input hint from inline positions, so the plugin registers an additional `/` source for them (for example `/plan` and `/goal`). It reads the Host command catalog for the session, offers matching input-bearing commands at non-leading carets, and leaves leading picks to the official source. Picking one rewrites the draft to `<command> <remaining text>` (whitespace normalized) so the input machine sees the leading command form it already adjudicates on submit. The parsed draft feeds the official input machine and its submit/adjudication path; there is no fallback to the official input surface and no return pill. The official word-boundary rule still applies: a `/` token starts at the beginning of the draft, after whitespace, or after punctuation, not directly after a letter or CJK character.
 
-External state changes (a trigger pick, command chip, restored draft, attachment reference, or cleared submission) are observed through `useInput`. The editor compares that Markdown against its last synchronized value before importing it, so its own typing does not overwrite the official state. Enter/Shift+Enter/Cmd+Enter, menu arbitration (arrows, Tab, Enter, Escape), limit-space claim adjudication, history recall, queue steering, Ctrl/Cmd+Enter steer/queue behavior, upload-pending gating, and popup dismissal use the official `ComposerKeyboard` face.
+External state changes (a trigger pick, command chip, restored draft, attachment reference, or cleared submission) are observed through `useInput`. The editor compares that Markdown against its last synchronized value before importing it, so its own typing does not overwrite the official state. Menu arbitration (arrows, Tab, Enter, Escape), limit-space claim adjudication, history recall, queue steering, upload-pending gating, and popup dismissal use the official `ComposerKeyboard` face.
+
+Only a bare **Ctrl+Enter** submits the draft. Plain Enter, Shift+Enter, Cmd+Enter, Alt+Enter, Ctrl+Shift+Enter and other Enter combinations stay in the editor and use Lexical's normal paragraph or line-break editing. An open command/reference menu still consumes Enter to pick its highlighted item, and IME composition is left to the input method. When the agent is busy, Ctrl+Enter still drives the official queue/steer choice.
 
 For an existing draft, edits build a `DraftSnapshot` rather than a bare string: reference occurrences whose clipboard span survives the edit keep their offsets, references whose own text was edited are dropped, and a leading command claim keeps its token. This preserves the official reference/chip semantics while the text surface is custom.
 
@@ -28,7 +30,7 @@ The same keyed slot is used by queue previews and other non-interactive surfaces
 
 The custom editor does not draw the official decorator chips: a reference appears as its clipboard text and a claimed command as its plain token. The underlying occurrences and claim are retained through the draft snapshot while their spans remain valid. A quote is displayed and sent as its Markdown blockquote text. Reference codec resolution, serialization, and validation still use the official triggers and input machine.
 
-No tables, embedded images, raw HTML rendering, or file upload UI are added by the rich editor; file intake, drag/drop, the attachment rail, and uploads remain the official composer's. Pasting complex HTML uses Lexical's clipboard behavior. The plugin is pinned to DSH `0.3.0-rc.3` and its conversation contracts.
+No tables, embedded images, raw HTML rendering, or file upload UI are added by the rich editor; file intake, drag/drop, the attachment rail, and uploads remain the official composer's. Pasting complex HTML uses Lexical's clipboard behavior. The plugin requires DSH `^0.3.0-rc.4` and follows its conversation contracts.
 
 ## Live verification
 
