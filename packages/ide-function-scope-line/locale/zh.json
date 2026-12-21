@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Function Scope Line",
+    "description": "在 DSH IDE 中从活动函数签名到函数块末尾绘制彩色范围引导线。"
+  }
+}

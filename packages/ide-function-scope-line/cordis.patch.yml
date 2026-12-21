@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide-function-scope-line
+      name: '@adarkmaker/dsh-plugin-ide-function-scope-line'
