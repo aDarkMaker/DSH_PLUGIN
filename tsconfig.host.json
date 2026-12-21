@@ -8,6 +8,13 @@
     { "path": "./packages/markdown-input/tsconfig.host.json" },
     { "path": "./packages/design-mode/tsconfig.host.json" },
     { "path": "./packages/skills-rules/tsconfig.host.json" },
-    { "path": "./packages/git-workflow/tsconfig.host.json" }
+    { "path": "./packages/git-workflow/tsconfig.host.json" },
+    { "path": "./packages/ide/tsconfig.host.json" },
+    { "path": "./packages/ide-indent-rainbow/tsconfig.host.json" },
+    { "path": "./packages/ide-markdown-all-in-one/tsconfig.host.json" },
+    { "path": "./packages/ide-prettier/tsconfig.host.json" },
+    { "path": "./packages/ide-rainbow-csv/tsconfig.host.json" },
+    { "path": "./packages/ide-todo-highlight/tsconfig.host.json" },
+    { "path": "./packages/ide-function-scope-line/tsconfig.host.json" }
   ]
 }

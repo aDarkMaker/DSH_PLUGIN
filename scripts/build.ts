@@ -72,7 +72,7 @@ async function buildClient(dir: string): Promise<void> {
       for (const log of result.logs) console.error(log)
       fail(`Client build failed: ${manifest.name}`)
     }
-    const body = await readFile(path.join(outdir, 'client-body.js'), 'utf8')
+    const body = (await readFile(path.join(outdir, 'client-body.js'), 'utf8')).replace(/^[ \t]+$/gm, '')
     const wrapped = [
       `window.__ModuleLoader__.load({id:${JSON.stringify(manifest.name)},factory:(require)=>{`,
       'var module={exports:{}};var exports=module.exports;',

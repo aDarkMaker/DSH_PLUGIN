@@ -8,15 +8,18 @@
   "scripts": {
     "build": "bun run scripts/build.ts",
     "test": "bun test",
-    "typecheck": "bun run scripts/typecheck.ts"
+    "typecheck": "bun run scripts/typecheck.ts",
+    "ide:selfcheck": "bun run scripts/ide-selfcheck.ts",
+    "ide:bench": "bun run scripts/ide-bench.ts"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-brand": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-error": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-typert-generator": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-util-values": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-brand": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-fs-exec-host": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-typert-generator": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-util-values": "0.3.0-rc.4",
     "@lexical/code": "0.54.0",
     "@lexical/headless": "0.54.0",
     "@lexical/history": "0.54.0",
