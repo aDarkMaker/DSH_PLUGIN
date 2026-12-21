@@ -62,7 +62,7 @@ Host methods are `list`, `read`, `saveSkill`, `createSkill`, `saveRule`, and `de
 - `assertInside` canonicalizes both sides and refuses a skill or rule symlink that leaves its managed root; newly-created skill directories are checked before creation.
 - Skill names, required descriptions, frontmatter booleans and the skill schema are validated before serialization. Global rule writes are limited to the two global candidates; project writes must be inside the selected project.
 - Rule content is limited to 256 KiB per save. There is still no watcher: the panel reloads after every successful mutation, on the refresh button, and when remounted. Unsaved edits are protected by a confirmation when switching selection, tab, scope or workspace.
-- The visible configuration is the documented DSH 0.3.0-rc.3 default root list and file names. It is not a write surface for Cordis/plugin configuration.
+- The visible configuration is the documented DSH 0.3.0-rc.4 default root list and file names. It is not a write surface for Cordis/plugin configuration.
 
 ## Limitations
 

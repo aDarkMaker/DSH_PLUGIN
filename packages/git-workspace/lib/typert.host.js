@@ -14,7 +14,7 @@ const _adarkmaker_dsh_plugin_git_workspace_gitWorkspace_cloneFromUrl_result$sche
   'ok': z.boolean().readonly(),
   'path': z.string().readonly().optional(),
   'error': z.object({
-  'code': z.union([z.literal("invalid-url"), z.literal("invalid-parent"), z.literal("invalid-name"), z.literal("destination-exists"), z.literal("git-unavailable"), z.literal("cancelled"), z.literal("authentication-failed"), z.literal("repository-not-found"), z.literal("network-failed"), z.literal("clone-failed")]).readonly(),
+  'code': z.union([z.literal("git-unavailable"), z.literal("invalid-url"), z.literal("invalid-parent"), z.literal("invalid-name"), z.literal("destination-exists"), z.literal("cancelled"), z.literal("authentication-failed"), z.literal("repository-not-found"), z.literal("network-failed"), z.literal("clone-failed")]).readonly(),
   'message': z.string().readonly(),
 }).readonly().optional(),
 }))
@@ -37,7 +37,7 @@ const _adarkmaker_dsh_plugin_git_workspace_gitWorkspace_cloneFromUrlStream_resul
   'ok': z.boolean().readonly(),
   'path': z.string().readonly().optional(),
   'error': z.object({
-  'code': z.union([z.literal("invalid-url"), z.literal("invalid-parent"), z.literal("invalid-name"), z.literal("destination-exists"), z.literal("git-unavailable"), z.literal("cancelled"), z.literal("authentication-failed"), z.literal("repository-not-found"), z.literal("network-failed"), z.literal("clone-failed")]).readonly(),
+  'code': z.union([z.literal("git-unavailable"), z.literal("invalid-url"), z.literal("invalid-parent"), z.literal("invalid-name"), z.literal("destination-exists"), z.literal("cancelled"), z.literal("authentication-failed"), z.literal("repository-not-found"), z.literal("network-failed"), z.literal("clone-failed")]).readonly(),
   'message': z.string().readonly(),
 }).readonly().optional(),
 }).readonly(),
@@ -84,7 +84,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@adarkmaker/dsh-plugin-git-workspace/types#CloneFromUrlResult',
         create: _adarkmaker_dsh_plugin_git_workspace_gitWorkspace_cloneFromUrl_result$schema,
-        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"path":{"type":"string"},"error":{"type":"object","properties":{"code":{"type":"string","enum":["invalid-url","invalid-parent","invalid-name","destination-exists","git-unavailable","cancelled","authentication-failed","repository-not-found","network-failed","clone-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
+        jsonSchema: {"type":"object","properties":{"ok":{"type":"boolean"},"path":{"type":"string"},"error":{"type":"object","properties":{"code":{"type":"string","enum":["git-unavailable","invalid-url","invalid-parent","invalid-name","destination-exists","cancelled","authentication-failed","repository-not-found","network-failed","clone-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true},
       },
       sourceLocation: {"file":"packages/git-workspace/src/index.ts","line":29,"column":9},
     },
@@ -115,7 +115,7 @@ const $remote = createTypertRemoteInfo({
         mode: 'strict',
         typeSymbol: '@adarkmaker/dsh-plugin-git-workspace/types#CloneFromUrlFrame',
         create: _adarkmaker_dsh_plugin_git_workspace_gitWorkspace_cloneFromUrlStream_result$schema,
-        jsonSchema: {"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"progress"},"progress":{"type":"object","properties":{"phase":{"type":"string","enum":["preparing","receiving","resolving","updating"]},"percent":{"type":"number"}},"required":["phase","percent"],"additionalProperties":true}},"required":["type","progress"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"result"},"result":{"type":"object","properties":{"ok":{"type":"boolean"},"path":{"type":"string"},"error":{"type":"object","properties":{"code":{"type":"string","enum":["invalid-url","invalid-parent","invalid-name","destination-exists","git-unavailable","cancelled","authentication-failed","repository-not-found","network-failed","clone-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true}},"required":["type","result"],"additionalProperties":true}]},
+        jsonSchema: {"oneOf":[{"type":"object","properties":{"type":{"type":"string","const":"progress"},"progress":{"type":"object","properties":{"phase":{"type":"string","enum":["preparing","receiving","resolving","updating"]},"percent":{"type":"number"}},"required":["phase","percent"],"additionalProperties":true}},"required":["type","progress"],"additionalProperties":true},{"type":"object","properties":{"type":{"type":"string","const":"result"},"result":{"type":"object","properties":{"ok":{"type":"boolean"},"path":{"type":"string"},"error":{"type":"object","properties":{"code":{"type":"string","enum":["git-unavailable","invalid-url","invalid-parent","invalid-name","destination-exists","cancelled","authentication-failed","repository-not-found","network-failed","clone-failed"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok"],"additionalProperties":true}},"required":["type","result"],"additionalProperties":true}]},
       },
       sourceLocation: {"file":"packages/git-workspace/src/index.ts","line":34,"column":10},
     },

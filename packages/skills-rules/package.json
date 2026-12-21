@@ -47,7 +47,7 @@
     "cordis.patch.yml"
   ],
   "engines": {
-    "dsh": "0.3.0-rc.3"
+    "dsh": "^0.3.0-rc.4"
   },
   "dsh": {
     "bundle": {
@@ -68,6 +68,6 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.2.1",
-    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.3"
+    "@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.4"
   }
 }

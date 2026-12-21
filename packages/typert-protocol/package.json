@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-typert-protocol",
-  "version": "0.3.0-rc.3",
+  "version": "0.3.0-rc.4",
   "private": true,
   "type": "module",
   "exports": {
@@ -19,7 +19,7 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "@deepseek-ai/dsh-error": "0.3.0-rc.3",
-    "@deepseek-ai/dsh-util-values": "0.3.0-rc.3"
+    "@deepseek-ai/dsh-error": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-util-values": "0.3.0-rc.4"
   }
 }
