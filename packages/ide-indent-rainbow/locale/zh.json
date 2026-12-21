@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Indent-Rainbow",
+    "description": "在 DSH IDE 中为缩进交替着色，并标记不完整的缩进层级。"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "@adarkmaker/dsh-plugin-ide-indent-rainbow",
+  "version": "0.1.0",
+  "description": "Alternating indent color guides and incomplete-indent markers for the DSH IDE.",
+  "type": "module",
+  "icon": "./icon.png",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/index.js.map",
+    "lib/client.js",
+    "locale/*.json",
+    "docs",
+    "icon.png",
+    "cordis.patch.yml",
+    "LICENSE.icon.txt"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.1"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3"
+  }
+}

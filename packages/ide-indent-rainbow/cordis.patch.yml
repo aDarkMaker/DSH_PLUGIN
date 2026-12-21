@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide-indent-rainbow
+      name: '@adarkmaker/dsh-plugin-ide-indent-rainbow'
