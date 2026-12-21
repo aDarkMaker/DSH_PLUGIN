@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide
+      name: '@adarkmaker/dsh-plugin-ide'
