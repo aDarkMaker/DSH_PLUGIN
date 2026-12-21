@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide-markdown-all-in-one
+      name: '@adarkmaker/dsh-plugin-ide-markdown-all-in-one'
