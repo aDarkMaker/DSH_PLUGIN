@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide-rainbow-csv
+      name: '@adarkmaker/dsh-plugin-ide-rainbow-csv'

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Rainbow CSV",
+    "description": "在 DSH IDE 中以六色高亮 CSV 和 TSV 列，并正确处理引号内分隔符。"
+  }
+}
