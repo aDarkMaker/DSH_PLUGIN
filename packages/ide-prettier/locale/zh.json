@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Prettier - Code formatter",
+    "description": "在 DSH IDE 中使用 Prettier 格式化代码，由独立 Host 插件提供服务。"
+  }
+}

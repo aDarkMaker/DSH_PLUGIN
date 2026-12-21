@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Prettier - Code formatter",
+    "description": "Code formatting with Prettier for the DSH IDE, served by a dedicated Host plugin."
+  }
+}
