@@ -1,13 +1,5 @@
 import type { IdeWindowOutcome } from '../types.ts'
 
-export interface DirectoryFlowOwnerProps {
-  readonly open: boolean
-  readonly busy: boolean
-  readonly onPicked: (path: string) => void
-  readonly onCancel: () => void
-  readonly onError: (message: string) => void
-}
-
 export interface OpenFolderServices {
   readonly createWorkspace: (path: string) => Promise<{ readonly workspaceId: string }>
   readonly connectWorkspace: (workspaceId: string) => Promise<string>

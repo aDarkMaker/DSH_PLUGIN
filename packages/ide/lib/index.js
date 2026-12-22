@@ -37,12 +37,14 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol';
 import { IdeFiles } from "./ide-files.js";
-import { openNativeWindow } from "./native-window.js";
+import { openNativeWindow, pickNativeDirectory } from "./native-window.js";
 let CodeIdeService = (() => {
     let _classSuper = TypertRemoteService;
     let _instanceExtraInitializers = [];
     let _openWindow_decorators;
+    let _pickFolder_decorators;
     let _target_decorators;
+    let _importExternal_decorators;
     let _list_decorators;
     let _read_decorators;
     let _write_decorators;
@@ -62,7 +64,9 @@ let CodeIdeService = (() => {
         static {
             const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
             _openWindow_decorators = [Remote('ideOpenWindow')];
+            _pickFolder_decorators = [Remote('idePickFolder')];
             _target_decorators = [Remote('ideTarget')];
+            _importExternal_decorators = [Remote('ideImportExternal')];
             _list_decorators = [Remote('ideList')];
             _read_decorators = [Remote('ideRead')];
             _write_decorators = [Remote('ideWrite')];
@@ -79,7 +83,9 @@ let CodeIdeService = (() => {
             _environment_decorators = [Remote('ideEnvironment')];
             _typecheck_decorators = [Remote('ideTypecheck')];
             __esDecorate(this, null, _openWindow_decorators, { kind: "method", name: "openWindow", static: false, private: false, access: { has: obj => "openWindow" in obj, get: obj => obj.openWindow }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _pickFolder_decorators, { kind: "method", name: "pickFolder", static: false, private: false, access: { has: obj => "pickFolder" in obj, get: obj => obj.pickFolder }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _target_decorators, { kind: "method", name: "target", static: false, private: false, access: { has: obj => "target" in obj, get: obj => obj.target }, metadata: _metadata }, null, _instanceExtraInitializers);
+            __esDecorate(this, null, _importExternal_decorators, { kind: "method", name: "importExternal", static: false, private: false, access: { has: obj => "importExternal" in obj, get: obj => obj.importExternal }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _list_decorators, { kind: "method", name: "list", static: false, private: false, access: { has: obj => "list" in obj, get: obj => obj.list }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _read_decorators, { kind: "method", name: "read", static: false, private: false, access: { has: obj => "read" in obj, get: obj => obj.read }, metadata: _metadata }, null, _instanceExtraInitializers);
             __esDecorate(this, null, _write_decorators, { kind: "method", name: "write", static: false, private: false, access: { has: obj => "write" in obj, get: obj => obj.write }, metadata: _metadata }, null, _instanceExtraInitializers);
@@ -190,8 +196,21 @@ let CodeIdeService = (() => {
             }
             return { ok: true, value: { opened: true } };
         }
+        async pickFolder(sessionId) {
+            const target = await this.files.target(sessionId);
+            if (!target.ok)
+                return target;
+            const picked = await pickNativeDirectory(sessionId, 'Select Workspace Directory', target.value.root);
+            if (!picked.ok) {
+                return { ok: false, error: { code: 'IO_ERROR', message: picked.error ?? 'Could not open folder chooser' } };
+            }
+            return { ok: true, value: { path: picked.path ?? null } };
+        }
         target(sessionId) {
             return this.files.target(sessionId);
+        }
+        importExternal(sessionId, request, signal) {
+            return this.files.importExternal(sessionId, request, signal);
         }
         list(sessionId, path, signal) {
             return this.files.list(sessionId, path, signal);

@@ -1,6 +1,6 @@
 import {
   memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties,
-  type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactElement,
+  type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactElement,
 } from 'react'
 import type { IdeEntry } from '../types.ts'
 import { fileIconFor } from './file-icons.ts'
@@ -9,6 +9,7 @@ import {
   layoutTreeBody, treeBranchOffset, TREE_INDENT, TREE_MESSAGE_HEIGHT, TREE_ROW, TREE_ROW_STEP, type TreeBodyLayout, type TreeChildLayout,
 } from './tree-layout.ts'
 import { TREE_SETTLE_MS } from './motion.ts'
+import { moveTargetBlock, TREE_DRAG_MIME } from './tree-move.ts'
 
 export interface FileTreeCopy {
   readonly emptyRoot: string
@@ -48,6 +49,9 @@ export interface FileTreeProps {
   readonly onOpen: (path: string) => void
   readonly onRename: (entry: IdeEntry) => void
   readonly onDelete: (entry: IdeEntry) => void
+  readonly onMove: (entry: IdeEntry, targetDirectory: string) => void
+  readonly onDragOut?: (entry: IdeEntry) => Promise<unknown> | void
+  readonly onImportExternal: (paths: readonly string[], targetDirectory: string) => void
   readonly onMenu: (target: IdeEntry | null, point: { readonly x: number; readonly y: number }) => void
   readonly onSelectRoot: () => void
   readonly onDraftChange: (value: string) => void
@@ -60,6 +64,13 @@ export interface FileTreeProps {
 interface TreeContext extends FileTreeProps {
   readonly expandedSet: ReadonlySet<string>
   readonly closingSet: ReadonlySet<string>
+  readonly dragSource: IdeEntry | null
+  readonly dropState: { readonly directory: string; readonly blocked: boolean } | null
+  readonly beginTreeDrag: (event: ReactDragEvent<HTMLElement>, entry: IdeEntry) => void
+  readonly finishTreeDrag: () => void
+  readonly dragOverDirectory: (event: ReactDragEvent<HTMLElement>, directory: string) => void
+  readonly dragLeaveDirectory: (event: ReactDragEvent<HTMLElement>, directory: string) => void
+  readonly dropOnDirectory: (event: ReactDragEvent<HTMLElement>, directory: string) => void
 }
 
 function rowStyle(depth: number): CSSProperties {
@@ -92,6 +103,17 @@ function TreeMessage({ path, depth, context, forceLoading = false }: {
     )
   }
   return null
+}
+
+function externalDropPaths(files: FileList | null | undefined): string[] {
+  const bridge = window.__gpsIdeDesktopDrag
+  if (bridge === undefined || files === null || files === undefined) return []
+  const paths: string[] = []
+  for (const file of Array.from(files)) {
+    const path = bridge.getPathForFile(file)
+    if (typeof path === 'string' && path !== '') paths.push(path)
+  }
+  return paths
 }
 
 function TreeRows({ body, depth, context }: {
@@ -177,6 +199,8 @@ function TreeNode({ node, depth, context }: {
   const isActive = context.activePath === entry.path
   const isTarget = isDirectory && context.selectedDirectory === entry.path
   const isChanged = context.changedPaths?.has(entry.path) === true
+  const isDragging = context.dragSource?.path === entry.path
+  const dropState = context.dropState?.directory === entry.path ? context.dropState : null
   const isPath = context.activePath !== null
     && (context.activePath === entry.path || (isDirectory && context.activePath.startsWith(`${entry.path}/`)))
   const branchOffset = treeBranchOffset(depth)
@@ -226,7 +250,17 @@ function TreeNode({ node, depth, context }: {
       aria-selected={isActive || isTarget}
       data-depth={depth}
     >
-      <div className="gps-ide-treeRow" style={rowStyle(depth)} onContextMenu={openMenu}>
+      <div
+        className={`gps-ide-treeRow${isDragging ? ' is-dragging' : ''}${dropState === null ? '' : dropState.blocked ? ' is-dropInvalid' : ' is-dropTarget'}`}
+        style={rowStyle(depth)}
+        draggable={context.draft === null}
+        onContextMenu={openMenu}
+        onDragStart={event => context.beginTreeDrag(event, entry)}
+        onDragEnd={context.finishTreeDrag}
+        onDragOver={isDirectory ? event => context.dragOverDirectory(event, entry.path) : undefined}
+        onDragLeave={isDirectory ? event => context.dragLeaveDirectory(event, entry.path) : undefined}
+        onDrop={isDirectory ? event => context.dropOnDirectory(event, entry.path) : undefined}
+      >
         <button
           className="gps-ide-treeButton"
           type="button"
@@ -290,7 +324,92 @@ function TreeNode({ node, depth, context }: {
 function FileTreeImpl(props: FileTreeProps): ReactElement {
   const expandedSet = useMemo(() => new Set(props.expanded), [props.expanded])
   const closingSet = useMemo(() => new Set(props.closing ?? []), [props.closing])
-  const context = useMemo<TreeContext>(() => ({ ...props, expandedSet, closingSet }), [closingSet, expandedSet, props])
+  const [dragSource, setDragSource] = useState<IdeEntry | null>(null)
+  const [nativeDrag, setNativeDrag] = useState(false)
+  const [dropState, setDropState] = useState<{ readonly directory: string; readonly blocked: boolean } | null>(null)
+  const finishTreeDrag = (): void => {
+    setDragSource(null)
+    setNativeDrag(false)
+    setDropState(null)
+  }
+  const beginTreeDrag = (event: ReactDragEvent<HTMLElement>, entry: IdeEntry): void => {
+    if (props.draft !== null || event.dataTransfer === null) {
+      event.preventDefault()
+      return
+    }
+    event.stopPropagation()
+    // Native file drags advertise copy only; keeping move too preserves remote HTML5 drags.
+    event.dataTransfer.effectAllowed = 'copyMove'
+    event.dataTransfer.setData(TREE_DRAG_MIME, JSON.stringify({ path: entry.path, kind: entry.kind }))
+    event.dataTransfer.setData('text/plain', entry.path)
+    setDragSource(entry)
+    setDropState(null)
+    const drag = props.onDragOut?.(entry)
+    setNativeDrag(drag !== undefined)
+    if (drag !== undefined) {
+      void Promise.resolve(drag).finally(() => {
+        setDragSource(current => current?.path === entry.path ? null : current)
+        setNativeDrag(false)
+        setDropState(null)
+      })
+    }
+  }
+  const dragOverDirectory = (event: ReactDragEvent<HTMLElement>, directory: string): void => {
+    if (dragSource === null) {
+      if (event.dataTransfer === null || !Array.from(event.dataTransfer.types).includes('Files')) return
+      event.preventDefault()
+      event.stopPropagation()
+      event.dataTransfer.dropEffect = 'copy'
+      setDropState({ directory, blocked: false })
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    const block = moveTargetBlock(dragSource, directory, props.entries[directory])
+    // Windows native drags reject a move effect, so accept copy and perform the internal move on drop.
+    if (event.dataTransfer !== null) event.dataTransfer.dropEffect = block === null ? (nativeDrag ? 'copy' : 'move') : 'none'
+    if (block === 'same-parent') {
+      setDropState(null)
+      return
+    }
+    const blocked = block !== null
+    setDropState(previous => previous?.directory === directory && previous.blocked === blocked ? previous : { directory, blocked })
+  }
+  const dragLeaveDirectory = (event: ReactDragEvent<HTMLElement>, directory: string): void => {
+    const related = event.relatedTarget as Node | null
+    if (related !== null && event.currentTarget.contains(related)) return
+    setDropState(previous => previous?.directory === directory ? null : previous)
+  }
+  const dropOnDirectory = (event: ReactDragEvent<HTMLElement>, directory: string): void => {
+    if (dragSource === null) {
+      if (event.dataTransfer === null || event.dataTransfer.files.length === 0) return
+      event.preventDefault()
+      event.stopPropagation()
+      const paths = externalDropPaths(event.dataTransfer.files)
+      finishTreeDrag()
+      props.onImportExternal(paths, directory)
+      return
+    }
+    event.preventDefault()
+    event.stopPropagation()
+    const source = dragSource
+    const block = moveTargetBlock(source, directory, props.entries[directory])
+    finishTreeDrag()
+    if (block === 'same-parent') return
+    props.onMove(source, directory)
+  }
+  const context = useMemo<TreeContext>(() => ({
+    ...props,
+    expandedSet,
+    closingSet,
+    dragSource,
+    dropState,
+    beginTreeDrag,
+    finishTreeDrag,
+    dragOverDirectory,
+    dragLeaveDirectory,
+    dropOnDirectory,
+  }), [closingSet, dragSource, dropState, expandedSet, nativeDrag, props])
   const motionSignature = `${props.expanded.join('\0')}\u0001${(props.closing ?? []).join('\0')}`
   const settledSignature = useRef(motionSignature)
   const previousExpandedSize = useRef(expandedSet.size)
@@ -351,14 +470,19 @@ function FileTreeImpl(props: FileTreeProps): ReactElement {
     [displayEntries, messagePaths, props.activePath, expandedSet],
   )
   const rootEntries = displayEntries['']
+  const rootDropState = dropState?.directory === '' ? dropState : null
   return (
     <div className={`gps-ide-treeRoot${animating ? ' is-animating' : ''}`}>
       <button
         type="button"
-        className={`gps-ide-rootTarget${props.selectedDirectory === '' ? ' is-selected' : ''}`}
+        className={`gps-ide-rootTarget${props.selectedDirectory === '' ? ' is-selected' : ''}${rootDropState === null ? '' : rootDropState.blocked ? ' is-dropInvalid' : ' is-dropTarget'}`}
         aria-pressed={props.selectedDirectory === ''}
         title={`${props.rootName} — ${props.copy.root}`}
+        draggable={false}
         onClick={props.onSelectRoot}
+        onDragOver={event => context.dragOverDirectory(event, '')}
+        onDragLeave={event => context.dragLeaveDirectory(event, '')}
+        onDrop={event => context.dropOnDirectory(event, '')}
       >
         <img className="gps-ide-fileIcon" src={folderIconFor(props.rootName, true)} alt="" draggable={false} />
         <span className="gps-ide-rootName">{props.rootName}</span>

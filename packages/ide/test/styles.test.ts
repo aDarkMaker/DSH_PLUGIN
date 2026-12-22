@@ -4,6 +4,22 @@ import path from 'node:path'
 
 const css = readFileSync(path.join(import.meta.dir, '../src/client/styles.css'), 'utf8')
 
+function braceBlock(source: string, start: number): string {
+  let depth = 0
+  let opened = false
+  for (let index = start; index < source.length; index += 1) {
+    if (source[index] === '{') {
+      depth += 1
+      opened = true
+    }
+    if (source[index] === '}') {
+      depth -= 1
+      if (opened && depth === 0) return source.slice(start, index + 1)
+    }
+  }
+  return source.slice(start)
+}
+
 describe('IDE stylesheet guard', () => {
   test('braces stay balanced after editing motion and sidebar selectors', () => {
     let depth = 0
@@ -44,6 +60,14 @@ describe('IDE stylesheet guard', () => {
     expect(css).toContain('transition: visibility 0s linear 160ms')
   })
 
+  test('keeps the workspace folder dropdown out of the native window drag region', () => {
+    const selector = '.gps-ide-windowShell.is-nativeWindow .gps-ide-workspaceSwitcher {'
+    const start = css.indexOf(selector)
+    expect(start).toBeGreaterThanOrEqual(0)
+    const rule = css.slice(start, css.indexOf('}', start) + 1)
+    expect(rule).toContain('-webkit-app-region: no-drag')
+  })
+
   test('keeps the tree width constrained and uses a slim custom Explorer scrollbar', () => {
     const rootStart = css.indexOf('.gps-ide-treeRoot {')
     expect(rootStart).toBeGreaterThanOrEqual(0)
@@ -58,7 +82,7 @@ describe('IDE stylesheet guard', () => {
   })
 
   test('ellipsizes long file names in the tree, tabs, quick open and search results', () => {
-    for (const selector of ['.gps-ide-treeName', '.gps-ide-tabName', '.gps-ide-quickName', '.gps-ide-searchFileName']) {
+    for (const selector of ['.gps-ide-treeName', '.gps-ide-tabName', '.gps-ide-quickName', '.gps-ide-searchFileName', '.gps-ide-explorerTitle']) {
       const start = css.indexOf(`${selector} {`)
       expect(start).toBeGreaterThanOrEqual(0)
       const rule = css.slice(start, css.indexOf('}', start) + 1)
@@ -74,6 +98,21 @@ describe('IDE stylesheet guard', () => {
     const quickDirRule = css.slice(quickDirStart, css.indexOf('}', quickDirStart) + 1)
     expect(quickDirRule).toContain('flex: 1 1 auto')
     expect(quickDirRule).toContain('min-width: 0')
+  })
+
+  test('compacts the narrow Explorer header so its title cannot overlap the search and file actions', () => {
+    const mediaStart = css.indexOf('@media (max-width: 900px) {')
+    expect(mediaStart).toBeGreaterThanOrEqual(0)
+    const media = braceBlock(css, mediaStart)
+    const headerStart = media.indexOf('  .gps-ide-explorerHeader {')
+    expect(headerStart).toBeGreaterThanOrEqual(0)
+    expect(braceBlock(media, headerStart)).toContain('gap: 4px')
+    const actionsStart = media.indexOf('  .gps-ide-explorerActions {')
+    expect(actionsStart).toBeGreaterThanOrEqual(0)
+    expect(braceBlock(media, actionsStart)).toContain('gap: 0')
+    const actionStart = media.indexOf('  .gps-ide-explorerAction {')
+    expect(actionStart).toBeGreaterThanOrEqual(0)
+    expect(braceBlock(media, actionStart)).toContain('width: 22px')
   })
 
   test('keeps extension decorations, centered dialogs and input focus-ring guards', () => {

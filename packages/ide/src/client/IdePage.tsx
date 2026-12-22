@@ -1,6 +1,6 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
-  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode,
+  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement,
 } from 'react'
 import type { IdeEntry, IdeTarget, IdeTypecheckResult } from '../types.ts'
 import type { WorkspaceListObserver } from './session-tracker.ts'
@@ -20,13 +20,17 @@ import { NoticeToast } from './NoticeToast.tsx'
 import { WorkspaceFolderMenu } from './WorkspaceFolderMenu.tsx'
 import {
   addRecentFolder, openFolderInNewWindow, parseRecentFolders, RECENT_FOLDERS_STORAGE_KEY, sameFolderPath,
-  type DirectoryFlowOwnerProps, type OpenFolderServices,
+  type OpenFolderServices,
 } from './open-folder.ts'
 import {
   NOTIFICATION_SETTINGS_STORAGE_KEY, parseNotificationSettings, type IdeNotice, type NotificationSettings, type NoticeTone,
 } from './notifications.ts'
+import { moveDestination, moveTargetBlock } from './tree-move.ts'
 import { fileLanguageKey } from './language.ts'
 import { ideUiStorageKey, parseIdeUiRestore } from './ui-restore.ts'
+import {
+  getIdeImagePreviewContributions, ideImagePreviewFor, subscribeIdeImagePreviewContributions,
+} from './preview-extension-api.ts'
 import {
   editorCommandMatchesShortcut, getIdeEditorContributions, subscribeIdeEditorContributions, type IdeEditorCommand,
 } from './editor-extension-api.ts'
@@ -38,6 +42,7 @@ import {
   PANEL_HEIGHT_STORAGE_KEY, PANEL_MIN_HEIGHT, clampPanelHeight, defaultPanelHeight, panelMaxHeight,
 } from './panel-size.ts'
 import { workspaceFolderName } from './workspace-name.ts'
+import { workspacePath } from './workspace-path.ts'
 import { ProfileChip, profileBackgroundStyle, useProfileSkin } from './profile-view.tsx'
 import type {
   SidebarRightService, TerminalViewHandle, WebTerminalsService,
@@ -159,12 +164,6 @@ function isPathInside(path: string, parent: string): boolean {
   return path === parent || path.startsWith(`${parent}/`)
 }
 
-function workspacePath(root: string, relative: string): string {
-  if (relative === '') return root
-  const separator = root.includes('\\') && !root.includes('/') ? '\\' : '/'
-  return `${root.replace(/[\\/]+$/, '')}${separator}${relative.replaceAll('/', separator)}`
-}
-
 function cleanEditorPath(input: string): string {
   return input.trim().replaceAll('\\', '/').replace(/^\/+/, '').replace(/\/+$/, '')
 }
@@ -239,7 +238,6 @@ export interface IdePageProps {
   readonly workspaces: WorkspaceListObserver
   readonly profileRemote: ProfileRemote | undefined
   readonly folderServices: OpenFolderServices
-  readonly renderDirectoryPicker: (owner: DirectoryFlowOwnerProps) => ReactNode
 }
 
 function workspaceTitleFor(workspaces: WorkspaceListObserver, sessionId: string): string {
@@ -314,7 +312,6 @@ function FuzzyText({ text, query }: { readonly text: string; readonly query: str
 
 export function IdePage({
   api, t, terminals, sidebarRight, sessionId, visible, watchRemote, workspaces, profileRemote, folderServices,
-  renderDirectoryPicker,
 }: IdePageProps): ReactElement {
   const subscribeWorkspaces = useCallback(
     (listener: () => void) => workspaces.subscribe(listener),
@@ -347,7 +344,6 @@ export function IdePage({
       sidebarRight={sidebarRight}
       profileRemote={profileRemote}
       folderServices={folderServices}
-      renderDirectoryPicker={renderDirectoryPicker}
     />
   )
 }
@@ -363,12 +359,10 @@ interface IdeWorkspaceProps {
   readonly sidebarRight: SidebarRightService
   readonly profileRemote: ProfileRemote | undefined
   readonly folderServices: OpenFolderServices
-  readonly renderDirectoryPicker: (owner: DirectoryFlowOwnerProps) => ReactNode
 }
 
 function IdeWorkspace({
   api, sessionId, workspaceTitle, visible, watchRemote, t, terminals, sidebarRight, profileRemote, folderServices,
-  renderDirectoryPicker,
 }: IdeWorkspaceProps): ReactElement {
   const [state, setState] = useState<UiState>(() => CACHE.get(sessionId) ?? emptyUi())
   const stateRef = useRef(state)
@@ -406,6 +400,11 @@ function IdeWorkspace({
   const [checkSignal, setCheckSignal] = useState(0)
   const [environmentSignal, setEnvironmentSignal] = useState(0)
   const editorContributions = useSyncExternalStore(subscribeIdeEditorContributions, getIdeEditorContributions, getIdeEditorContributions)
+  const imagePreviewContributions = useSyncExternalStore(
+    subscribeIdeImagePreviewContributions,
+    getIdeImagePreviewContributions,
+    getIdeImagePreviewContributions,
+  )
   const [problems, setProblems] = useState<IdeTypecheckResult | null>(null)
   const [uiHydrated, setUiHydrated] = useState(false)
   const restoreAttempted = useRef(false)
@@ -1349,17 +1348,16 @@ function IdeWorkspace({
     startCreate('directory', directory)
   }, [startCreate])
 
-  const performRename = useCallback(async (path: string, input: string, kind: IdeEntry['kind']): Promise<boolean> => {
-    const next = cleanEditorPath(input)
-    if (next === '') return false
-    if (next === path) return true
+  const performRelocation = useCallback(async (path: string, next: string, kind: IdeEntry['kind'], mode: 'rename' | 'move'): Promise<boolean> => {
+    const verb = mode === 'move' ? 'Moved' : 'Renamed'
+    const failureKey = mode === 'move' ? 'moveFailed' : 'renameFailed'
     if (kind === 'directory') {
       const result = await api.renameDirectory(sessionId, { from: path, to: next }, new AbortController().signal)
       if (!result.ok) {
-        failNotice(t('renameFailed'), result.error.message)
+        failNotice(t(failureKey), result.error.message)
         return false
       }
-      appendConsole('info', `Renamed folder: ${path} → ${next}`)
+      appendConsole('info', `${verb} folder: ${path} → ${next}`)
       quickCache.current = null
       const remappedExpanded = stateRef.current.expanded
         .map(current => replacePathPrefix(current, path, next))
@@ -1397,10 +1395,10 @@ function IdeWorkspace({
     }
     const result = await api.rename(sessionId, { from: path, to: next, version: version ?? '' }, new AbortController().signal)
     if (!result.ok) {
-      failNotice(t('renameFailed'), result.error.message)
+      failNotice(t(failureKey), result.error.message)
       return false
     }
-    appendConsole('info', `Renamed file: ${path} → ${next}`)
+    appendConsole('info', `${verb} file: ${path} → ${next}`)
     quickCache.current = null
     update(previous => {
       const files = { ...previous.files }
@@ -1423,6 +1421,73 @@ function IdeWorkspace({
     await refreshDirs(['', ...relativeDirs(path), ...relativeDirs(next)])
     return true
   }, [api, appendConsole, failNotice, refreshDirs, sessionId, t, update])
+
+  const performRename = useCallback(async (path: string, input: string, kind: IdeEntry['kind']): Promise<boolean> => {
+    const next = cleanEditorPath(input)
+    if (next === '') return false
+    if (next === path) return true
+    return performRelocation(path, next, kind, 'rename')
+  }, [performRelocation])
+
+  const moveEntry = useCallback((entry: IdeEntry, targetDirectory: string): void => {
+    const current = stateRef.current
+    const block = moveTargetBlock(entry, targetDirectory, current.dirEntries[targetDirectory])
+    if (block === 'same-parent') return
+    if (block === 'self-or-descendant') {
+      failNotice(t('moveFailed'), t('moveIntoSelf'))
+      return
+    }
+    if (block === 'conflict') {
+      failNotice(t('moveFailed'), t('moveConflict'))
+      return
+    }
+    if (entry.kind === 'directory' && current.target?.remote === true) {
+      failNotice(t('moveFailed'), t('moveRemoteUnsupported'))
+      return
+    }
+    const next = moveDestination(entry, targetDirectory)
+    void (async () => {
+      const ok = await performRelocation(entry.path, next, entry.kind, 'move')
+      if (ok && entry.kind === 'directory') setSelectedDirectory(targetDirectory)
+    })()
+  }, [failNotice, performRelocation, t])
+
+  const beginOsDrag = useCallback((entry: IdeEntry): Promise<unknown> | void => {
+    const target = stateRef.current.target
+    if (target === null || target.remote) return
+    return window.__gpsIdeDesktopDrag?.startDrag([workspacePath(target.root, entry.path)])
+  }, [])
+
+  const importExternal = useCallback((paths: readonly string[], targetDirectory: string): void => {
+    if (paths.length === 0) {
+      failNotice(t('importFailed'), t('importUnavailable'))
+      return
+    }
+    const target = stateRef.current.target
+    if (target === null || target.remote) {
+      failNotice(t('importFailed'), t('importRemoteUnsupported'))
+      return
+    }
+    setSelectedDirectory(targetDirectory)
+    update(previous => ({
+      ...previous,
+      expanded: [...new Set([...previous.expanded, ...relativeDirs(targetDirectory), targetDirectory])],
+    }))
+    void (async () => {
+      const result = await api.importExternal(sessionId, { paths, directory: targetDirectory }, new AbortController().signal)
+      const refresh = ['', ...relativeDirs(targetDirectory), targetDirectory]
+      if (!result.ok) {
+        failNotice(t('importFailed'), result.error.message)
+        await refreshDirs(refresh)
+        return
+      }
+      const count = result.value.paths.length
+      quickCache.current = null
+      appendConsole('info', `${t('imported')} ${count} item${count === 1 ? '' : 's'} → ${targetDirectory || '/'}`)
+      await refreshDirs(refresh)
+      pushNotice('imported', `${t('imported')} ${count} item${count === 1 ? '' : 's'}`)
+    })()
+  }, [api, appendConsole, failNotice, pushNotice, refreshDirs, sessionId, t, update])
 
   const renameFile = useCallback((entry: IdeEntry): void => {
     setTreeMenu(null)
@@ -1798,6 +1863,9 @@ function IdeWorkspace({
   const activePath = state.active
   const activeText = active !== undefined && active.kind === 'text' && activePath !== null ? active : undefined
   const activePreviewKind = activePath === null ? null : previewKindFor(activePath)
+  const activeImagePreview = activePreviewKind === 'image' && activePath !== null
+    ? ideImagePreviewFor(activePath, imagePreviewContributions)
+    : undefined
   const previewMode = activeText?.viewMode ?? (activePath === null ? 'source' : defaultPreviewMode(activePath))
   const previewActive = activePath !== null && activePreviewKind !== null && (
     activePreviewKind === 'image'
@@ -1841,19 +1909,6 @@ function IdeWorkspace({
   const retryTreeDir = useCallback((path: string): void => { void loadDir(path) }, [loadDir])
   const selectRootDirectory = useCallback((): void => { setSelectedDirectory('') }, [])
 
-  const chooseFolder = useCallback((): void => {
-    setFolderFlow(current => current?.busy === true ? current : { busy: false })
-  }, [])
-
-  const cancelFolderPicker = useCallback((): void => {
-    setFolderFlow(current => current?.busy === true ? current : null)
-  }, [])
-
-  const failFolderPicker = useCallback((message: string): void => {
-    setFolderFlow(null)
-    failNotice(t('openFolderFailed'), message)
-  }, [failNotice, t])
-
   const launchFolder = useCallback(async (path: string): Promise<void> => {
     if (stateRef.current.target !== null && sameFolderPath(stateRef.current.target.root, path)) {
       setFolderFlow(null)
@@ -1871,6 +1926,24 @@ function IdeWorkspace({
     setFolderFlow(null)
     pushNotice('folderOpened', `${t('folderOpened')}: ${workspaceFolderName(path)}`)
   }, [failNotice, folderServices, pushNotice, rememberFolder, t])
+
+  const chooseFolder = useCallback((): void => {
+    if (folderFlow?.busy === true) return
+    setFolderFlow({ busy: true })
+    void (async () => {
+      const picked = await api.pickFolder(sessionId)
+      if (!picked.ok) {
+        setFolderFlow(null)
+        failNotice(t('openFolderFailed'), picked.error.message)
+        return
+      }
+      if (picked.value.path === null) {
+        setFolderFlow(null)
+        return
+      }
+      await launchFolder(picked.value.path)
+    })()
+  }, [api, failNotice, folderFlow?.busy, launchFolder, sessionId, t])
 
   return (
     <div
@@ -1946,7 +2019,7 @@ function IdeWorkspace({
               />
             ) : (<>
             <div className="gps-ide-explorerHeader">
-              <span className="gps-ide-explorerTitle">{t('files')}</span>
+              <span className="gps-ide-explorerTitle" title={t('files')}>{t('files')}</span>
               <div className="gps-ide-explorerActions">
                 <button
                   type="button"
@@ -2038,6 +2111,9 @@ function IdeWorkspace({
                 onOpen={openTreeFile}
                 onRename={renameFile}
                 onDelete={deleteEntry}
+                onMove={moveEntry}
+                onDragOut={beginOsDrag}
+                onImportExternal={importExternal}
                 onMenu={openTreeMenu}
                 onSelectRoot={selectRootDirectory}
                 onDraftChange={changeDraft}
@@ -2184,6 +2260,7 @@ function IdeWorkspace({
                       path={activePath}
                       content={activeText?.content ?? ''}
                       kind={activePreviewKind}
+                      imagePreview={activeImagePreview}
                       t={t}
                       onOpenWorkspaceFile={target => {
                         setReveal(null)
@@ -2285,13 +2362,6 @@ function IdeWorkspace({
           onSettingsChange={setNotificationSettings}
         />
       )}
-      {folderFlow !== null && renderDirectoryPicker({
-        open: true,
-        busy: folderFlow.busy,
-        onPicked: path => { void launchFolder(path) },
-        onCancel: cancelFolderPicker,
-        onError: failFolderPicker,
-      })}
       <ExplorerMenu
         menu={treeMenu}
         t={t}

@@ -4,11 +4,12 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { IdeFiles, type IdeOperations } from './ide-files.ts'
-import { openNativeWindow } from './native-window.ts'
+import { openNativeWindow, pickNativeDirectory } from './native-window.ts'
 import type {
-  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult,
+  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdeImportExternalRequest, IdeImportExternalOutcome,
+  IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult,
   IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckResult, IdeWriteOutcome,
-  IdeWriteRequest, IdeWindowOutcome,
+  IdeFolderPickOutcome, IdeWriteRequest, IdeWindowOutcome,
 } from './types.ts'
 
 declare module '@deepseek-ai/cordis' {
@@ -113,9 +114,25 @@ export class CodeIdeService extends TypertRemoteService {
     return { ok: true, value: { opened: true } }
   }
 
+  @Remote('idePickFolder')
+  async pickFolder(sessionId: string): Promise<IdeResult<IdeFolderPickOutcome>> {
+    const target = await this.files.target(sessionId)
+    if (!target.ok) return target
+    const picked = await pickNativeDirectory(sessionId, 'Select Workspace Directory', target.value.root)
+    if (!picked.ok) {
+      return { ok: false, error: { code: 'IO_ERROR', message: picked.error ?? 'Could not open folder chooser' } }
+    }
+    return { ok: true, value: { path: picked.path ?? null } }
+  }
+
   @Remote('ideTarget')
   target(sessionId: string): Promise<IdeResult<IdeTarget>> {
     return this.files.target(sessionId)
+  }
+
+  @Remote('ideImportExternal')
+  importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>> {
+    return this.files.importExternal(sessionId, request, signal)
   }
 
   @Remote('ideList')

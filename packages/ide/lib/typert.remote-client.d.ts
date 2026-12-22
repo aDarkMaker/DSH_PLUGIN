@@ -4,7 +4,7 @@ import type {
   TypertRemoteInfo,
   TypertRemoteMethod,
 } from '@deepseek-ai/dsh-typert-protocol'
-import type { IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult, IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckResult, IdeWindowOutcome, IdeWriteOutcome, IdeWriteRequest } from '@adarkmaker/dsh-plugin-ide/types'
+import type { IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdeFolderPickOutcome, IdeImportExternalOutcome, IdeImportExternalRequest, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult, IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckResult, IdeWindowOutcome, IdeWriteOutcome, IdeWriteRequest } from '@adarkmaker/dsh-plugin-ide/types'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertRemoteNamespace$636f6465496465 {
@@ -12,8 +12,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     ideCreateDirectory: (sessionId: string, request: IdePathRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdePathOutcome>>>
     ideEnvironment: (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeEnvironment>>>
     ideFiles: (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeFileList>>>
+    ideImportExternal: (sessionId: string, request: IdeImportExternalRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeImportExternalOutcome>>>
     ideList: (sessionId: string, path: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<readonly IdeEntry[]>>>
     ideOpenWindow: (sessionId: string) => Promise<RemoteResult<IdeResult<IdeWindowOutcome>>>
+    idePickFolder: (sessionId: string) => Promise<RemoteResult<IdeResult<IdeFolderPickOutcome>>>
     idePorts: (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<readonly IdePortInfo[]>>>
     ideRead: (sessionId: string, path: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeReadResult>>>
     ideRemove: (sessionId: string, request: IdeDeleteRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<{ readonly path: string; }>>>
@@ -31,8 +33,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'codeIde/ideCreateDirectory': (sessionId: string, request: IdePathRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdePathOutcome>>>
     'codeIde/ideEnvironment': (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeEnvironment>>>
     'codeIde/ideFiles': (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeFileList>>>
+    'codeIde/ideImportExternal': (sessionId: string, request: IdeImportExternalRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeImportExternalOutcome>>>
     'codeIde/ideList': (sessionId: string, path: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<readonly IdeEntry[]>>>
     'codeIde/ideOpenWindow': (sessionId: string) => Promise<RemoteResult<IdeResult<IdeWindowOutcome>>>
+    'codeIde/idePickFolder': (sessionId: string) => Promise<RemoteResult<IdeResult<IdeFolderPickOutcome>>>
     'codeIde/idePorts': (sessionId: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<readonly IdePortInfo[]>>>
     'codeIde/ideRead': (sessionId: string, path: string, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<IdeReadResult>>>
     'codeIde/ideRemove': (sessionId: string, request: IdeDeleteRequest, signal?: AbortSignal) => Promise<RemoteResult<IdeResult<{ readonly path: string; }>>>
@@ -55,8 +59,10 @@ export declare const TYPERT_REMOTE: TypertRemoteInfo<{
   readonly 'codeIde/ideCreateDirectory': TypertRemoteMethod<{ readonly 'sessionId': string; readonly 'request': IdePathRequest }, IdeResult<IdePathOutcome>>
   readonly 'codeIde/ideEnvironment': TypertRemoteMethod<{ readonly 'sessionId': string }, IdeResult<IdeEnvironment>>
   readonly 'codeIde/ideFiles': TypertRemoteMethod<{ readonly 'sessionId': string }, IdeResult<IdeFileList>>
+  readonly 'codeIde/ideImportExternal': TypertRemoteMethod<{ readonly 'sessionId': string; readonly 'request': IdeImportExternalRequest }, IdeResult<IdeImportExternalOutcome>>
   readonly 'codeIde/ideList': TypertRemoteMethod<{ readonly 'sessionId': string; readonly 'path': string }, IdeResult<readonly IdeEntry[]>>
   readonly 'codeIde/ideOpenWindow': TypertRemoteMethod<{ readonly 'sessionId': string }, IdeResult<IdeWindowOutcome>>
+  readonly 'codeIde/idePickFolder': TypertRemoteMethod<{ readonly 'sessionId': string }, IdeResult<IdeFolderPickOutcome>>
   readonly 'codeIde/idePorts': TypertRemoteMethod<{ readonly 'sessionId': string }, IdeResult<readonly IdePortInfo[]>>
   readonly 'codeIde/ideRead': TypertRemoteMethod<{ readonly 'sessionId': string; readonly 'path': string }, IdeResult<IdeReadResult>>
   readonly 'codeIde/ideRemove': TypertRemoteMethod<{ readonly 'sessionId': string; readonly 'request': IdeDeleteRequest }, IdeResult<{ readonly path: string; }>>

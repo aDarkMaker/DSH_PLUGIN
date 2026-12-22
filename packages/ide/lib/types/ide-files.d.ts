@@ -17,7 +17,7 @@ interface ExecHostRegistry {
         readonly displayName?: string;
     } | undefined;
 }
-import type { IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult, IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckDiagnostic, IdeTypecheckResult, IdeWriteOutcome, IdeWriteRequest } from './types.ts';
+import type { IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdeImportExternalOutcome, IdeImportExternalRequest, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult, IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckDiagnostic, IdeTypecheckResult, IdeWriteOutcome, IdeWriteRequest } from './types.ts';
 export declare function parseTypecheckOutput(output: string, root: string): {
     readonly errors: number;
     readonly warnings: number;
@@ -81,6 +81,7 @@ export interface IdeOperations {
     asset(sessionId: string, path: string, signal: AbortSignal): Promise<IdeResult<IdeAsset>>;
     environment(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeEnvironment>>;
     typecheck(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeTypecheckResult>>;
+    importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>>;
 }
 export declare class IdeFiles implements IdeOperations {
     private readonly ctx;
@@ -99,6 +100,7 @@ export declare class IdeFiles implements IdeOperations {
     createDirectory(sessionId: string, request: IdePathRequest, signal: AbortSignal): Promise<IdeResult<IdePathOutcome>>;
     renameDirectory(sessionId: string, request: IdeRenameDirectoryRequest, signal: AbortSignal): Promise<IdeResult<IdePathOutcome>>;
     removeDirectory(sessionId: string, request: IdePathRequest, signal: AbortSignal): Promise<IdeResult<IdePathOutcome>>;
+    importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>>;
     reveal(sessionId: string, request: IdePathRequest, signal: AbortSignal): Promise<IdeResult<IdePathOutcome>>;
     ports(sessionId: string, signal: AbortSignal): Promise<IdeResult<readonly IdePortInfo[]>>;
     files(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeFileList>>;

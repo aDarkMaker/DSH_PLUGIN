@@ -55,6 +55,10 @@
   -webkit-app-region: no-drag;
 }
 
+.gps-ide-windowShell.is-nativeWindow .gps-ide-workspaceSwitcher {
+  -webkit-app-region: no-drag;
+}
+
 body[data-ds-dark-theme] .gps-ide {
   --ide-syntax-keyword: #86aaf7;
   --ide-syntax-comment: #8e98a8;
@@ -455,11 +459,14 @@ body[data-ds-dark-theme] .gps-ide {
 .gps-ide-explorerTitle {
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   color: var(--dsw-alias-label-tertiary);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.08em;
+  text-overflow: ellipsis;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .gps-ide-explorerActions {
@@ -785,6 +792,18 @@ body[data-ds-dark-theme] .gps-ide {
   color: var(--gps-tree-ink);
 }
 
+.gps-ide-rootTarget.is-dropTarget {
+  background: color-mix(in srgb, var(--gps-tree-accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gps-tree-accent) 62%, transparent);
+  color: var(--gps-tree-ink);
+}
+
+.gps-ide-rootTarget.is-dropInvalid {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e26d6d) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-error-primary, #e26d6d) 46%, transparent);
+  color: var(--dsw-alias-state-error-primary, #e26d6d);
+}
+
 .gps-ide-rootTarget .gps-ide-fileIcon {
   flex: 0 0 auto;
 }
@@ -857,6 +876,24 @@ body[data-ds-dark-theme] .gps-ide {
 
 .gps-ide-treeRow:hover::before {
   opacity: 0.055;
+}
+
+.gps-ide-treeRow.is-dragging {
+  opacity: 0.5;
+}
+
+.gps-ide-treeNode > .gps-ide-treeRow.is-dropTarget::before {
+  background: var(--gps-tree-accent);
+  opacity: 0.18;
+}
+
+.gps-ide-treeNode > .gps-ide-treeRow.is-dropInvalid::before {
+  background: var(--dsw-alias-state-error-primary, #e26d6d);
+  opacity: 0.11;
+}
+
+.gps-ide-treeNode > .gps-ide-treeRow.is-dropInvalid {
+  color: var(--dsw-alias-state-error-primary, #e26d6d);
 }
 
 .gps-ide-treeNode.is-draft > .gps-ide-treeRow {
@@ -1903,6 +1940,19 @@ body[data-ds-dark-theme] .gps-ide {
   .gps-ide-sidebar {
     flex-basis: 200px;
     width: 200px;
+  }
+
+  .gps-ide-explorerHeader {
+    gap: 4px;
+    padding: 0 4px 0 10px;
+  }
+
+  .gps-ide-explorerActions {
+    gap: 0;
+  }
+
+  .gps-ide-explorerAction {
+    width: 22px;
   }
 }
 

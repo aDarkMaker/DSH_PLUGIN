@@ -24,11 +24,12 @@ interface ExecHostFilesConstructor {
 }
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, rename as renamePath, rm } from 'node:fs/promises'
-import { dirname, extname, isAbsolute, join, relative, win32 } from 'node:path'
+import { cp, mkdir, readFile, rename as renamePath, rm, stat as statPath } from 'node:fs/promises'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve as resolvePath, win32 } from 'node:path'
 import { listLocalListeningPorts } from './local-ports.ts'
 import type {
-  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeErrorCode, IdeFileList, IdeLineEnding, IdePathOutcome, IdePathRequest,
+  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeErrorCode, IdeFileList, IdeImportExternalOutcome, IdeImportExternalRequest,
+  IdeLineEnding, IdePathOutcome, IdePathRequest,
   IdePortInfo, IdeReadResult, IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchMatch, IdeSearchRequest,
   IdeSearchResult, IdeTarget, IdeTypecheckDiagnostic, IdeTypecheckResult, IdeWriteOutcome, IdeWriteRequest,
 } from './types.ts'
@@ -283,6 +284,7 @@ export interface IdeOperations {
   asset(sessionId: string, path: string, signal: AbortSignal): Promise<IdeResult<IdeAsset>>
   environment(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeEnvironment>>
   typecheck(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeTypecheckResult>>
+  importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>>
 }
 
 export class IdeFiles implements IdeOperations {
@@ -478,6 +480,68 @@ export class IdeFiles implements IdeOperations {
       if (info.type !== 'directory') throw new IdeFailure('NOT_A_DIRECTORY', 'The selected path is not a folder.')
       await rm(access.ops.processPath(target), { recursive: true, force: false })
       return { path: relative }
+    })
+  }
+
+  async importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>> {
+    return this.run(async () => {
+      const access = await this.access(sessionId)
+      if (access.remote) throw new IdeFailure('HOST_UNAVAILABLE', 'Importing files into remote workspaces is not supported.')
+      const directory = normalizeRelative(request.directory)
+      const targetDirectory = await this.resolve(access, directory, signal)
+      const directoryInfo = await access.ops.stat(targetDirectory, signal)
+      if (directoryInfo === undefined) throw new IdeFailure('NOT_FOUND', 'The destination folder no longer exists.')
+      if (directoryInfo.type !== 'directory') throw new IdeFailure('NOT_A_DIRECTORY', 'The drop target is not a folder.')
+      const paths = Array.isArray(request.paths) ? request.paths : []
+      if (paths.length === 0) throw new IdeFailure('BAD_PATH', 'No files or folders were dropped.')
+      if (paths.length > 200) throw new IdeFailure('BAD_PATH', 'Too many items were dropped at once.')
+      const names = new Set<string>()
+      const planned: { readonly source: string; readonly destination: string; readonly relative: string; readonly directory: boolean }[] = []
+      for (const raw of paths) {
+        if (typeof raw !== 'string' || raw.length > 8192 || raw.includes('\0') || !isAbsolute(raw)) {
+          throw new IdeFailure('BAD_PATH', 'The dropped path is invalid.')
+        }
+        const source = resolvePath(raw)
+        let sourceInfo
+        try {
+          sourceInfo = await statPath(source)
+        } catch (error) {
+          throw mapError(error)
+        }
+        if (!sourceInfo.isFile() && !sourceInfo.isDirectory()) {
+          throw new IdeFailure('BAD_PATH', 'Only files and folders can be imported.')
+        }
+        const name = basename(source)
+        if (name === '' || name === '.' || name === '..') throw new IdeFailure('BAD_PATH', 'The dropped item has no valid name.')
+        const nameKey = process.platform === 'linux' ? name.normalize('NFC') : name.normalize('NFC').toLowerCase()
+        if (names.has(nameKey)) throw new IdeFailure('ALREADY_EXISTS', `Two dropped items share the name "${name}".`)
+        names.add(nameKey)
+        const relativePath = directory === '' ? name : `${directory}/${name}`
+        const destinationTarget = await this.resolve(access, relativePath, signal)
+        if (await access.ops.stat(destinationTarget, signal) !== undefined) {
+          throw new IdeFailure('ALREADY_EXISTS', `A file or folder with this name already exists: ${relativePath}`)
+        }
+        const destination = access.ops.processPath(destinationTarget)
+        const sourceKey = comparable(source)
+        const destinationKey = comparable(destination)
+        if (sourceInfo.isDirectory() && destinationKey.startsWith(`${sourceKey}/`)) {
+          throw new IdeFailure('BAD_PATH', 'A folder cannot be copied into itself.')
+        }
+        planned.push({ source, destination, relative: relativePath, directory: sourceInfo.isDirectory() })
+      }
+      const imported: string[] = []
+      for (const item of planned) {
+        if (signal.aborted) throw new IdeFailure('ABORTED', 'The request was cancelled.')
+        await cp(item.source, item.destination, {
+          recursive: item.directory,
+          force: false,
+          errorOnExist: true,
+          dereference: false,
+          preserveTimestamps: true,
+        })
+        imported.push(item.relative)
+      }
+      return { paths: imported }
     })
   }
 

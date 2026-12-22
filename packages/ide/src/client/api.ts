@@ -1,5 +1,6 @@
 import type {
-  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult,
+  IdeAsset, IdeDeleteRequest, IdeEntry, IdeEnvironment, IdeFileList, IdeFolderPickOutcome, IdeImportExternalOutcome,
+  IdeImportExternalRequest, IdePathOutcome, IdePathRequest, IdePortInfo, IdeReadResult,
   IdeRenameDirectoryRequest, IdeRenameRequest, IdeResult, IdeSearchRequest, IdeSearchResult, IdeTarget, IdeTypecheckResult, IdeWriteOutcome,
   IdeWriteRequest, IdeWindowOutcome,
 } from '../types.ts'
@@ -28,6 +29,8 @@ export interface IdeTransportRemote {
   ideEnvironment(sessionId: string, signal?: AbortSignal): Promise<RemoteResult<IdeResult<IdeEnvironment>>>
   ideTypecheck(sessionId: string, signal?: AbortSignal): Promise<RemoteResult<IdeResult<IdeTypecheckResult>>>
   ideOpenWindow(sessionId: string): Promise<RemoteResult<IdeResult<IdeWindowOutcome>>>
+  idePickFolder(sessionId: string): Promise<RemoteResult<IdeResult<IdeFolderPickOutcome>>>
+  ideImportExternal(sessionId: string, request: IdeImportExternalRequest, signal?: AbortSignal): Promise<RemoteResult<IdeResult<IdeImportExternalOutcome>>>
 }
 
 export interface CodeIdeRemote {
@@ -48,6 +51,8 @@ export interface CodeIdeRemote {
   environment(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeEnvironment>>
   typecheck(sessionId: string, signal: AbortSignal): Promise<IdeResult<IdeTypecheckResult>>
   openWindow(sessionId: string): Promise<IdeResult<IdeWindowOutcome>>
+  pickFolder(sessionId: string): Promise<IdeResult<IdeFolderPickOutcome>>
+  importExternal(sessionId: string, request: IdeImportExternalRequest, signal: AbortSignal): Promise<IdeResult<IdeImportExternalOutcome>>
 }
 
 function transportError(error: unknown): string {
@@ -93,5 +98,7 @@ export function createCodeIdeApi(remote: IdeTransportRemote): CodeIdeRemote {
     environment: (sessionId, signal) => unwrap(remote.ideEnvironment(sessionId, signal)),
     typecheck: (sessionId, signal) => unwrap(remote.ideTypecheck(sessionId, signal)),
     openWindow: sessionId => unwrap(remote.ideOpenWindow(sessionId)),
+    pickFolder: sessionId => unwrap(remote.idePickFolder(sessionId)),
+    importExternal: (sessionId, request, signal) => unwrap(remote.ideImportExternal(sessionId, request, signal)),
   }
 }

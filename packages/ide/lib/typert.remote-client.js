@@ -91,6 +91,26 @@ const _adarkmaker_dsh_plugin_ide_codeIde_ideFiles_result$schema = () => (_adarkm
   'truncated': z.boolean().readonly(),
 }).readonly(),
 })]))
+let _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0$schema$value ??= z.string())
+let _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1$schema$value ??= z.object({
+  'paths': z.array(z.string()).readonly(),
+  'directory': z.string().readonly(),
+}))
+let _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_result$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_result$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_result$schema$value ??= z.union([z.object({
+  'ok': z.literal(false).readonly(),
+  'error': z.object({
+  'code': z.union([z.literal("BAD_PATH"), z.literal("SESSION_NOT_FOUND"), z.literal("HOST_UNAVAILABLE"), z.literal("NOT_FOUND"), z.literal("NOT_A_FILE"), z.literal("NOT_A_DIRECTORY"), z.literal("OUTSIDE_WORKSPACE"), z.literal("STALE_VERSION"), z.literal("ALREADY_EXISTS"), z.literal("PERMISSION_DENIED"), z.literal("FILE_TOO_LARGE"), z.literal("IO_ERROR"), z.literal("ABORTED")]).readonly(),
+  'message': z.string().readonly(),
+}).readonly(),
+}), z.object({
+  'ok': z.literal(true).readonly(),
+  'value': z.object({
+  'paths': z.array(z.string()).readonly(),
+}).readonly(),
+})]))
 let _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_1$schema$value
@@ -124,6 +144,21 @@ const _adarkmaker_dsh_plugin_ide_codeIde_ideOpenWindow_result$schema = () => (_a
   'ok': z.literal(true).readonly(),
   'value': z.object({
   'opened': z.literal(true).readonly(),
+}).readonly(),
+})]))
+let _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0$schema$value ??= z.string())
+let _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_result$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_result$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_result$schema$value ??= z.union([z.object({
+  'ok': z.literal(false).readonly(),
+  'error': z.object({
+  'code': z.union([z.literal("BAD_PATH"), z.literal("SESSION_NOT_FOUND"), z.literal("HOST_UNAVAILABLE"), z.literal("NOT_FOUND"), z.literal("NOT_A_FILE"), z.literal("NOT_A_DIRECTORY"), z.literal("OUTSIDE_WORKSPACE"), z.literal("STALE_VERSION"), z.literal("ALREADY_EXISTS"), z.literal("PERMISSION_DENIED"), z.literal("FILE_TOO_LARGE"), z.literal("IO_ERROR"), z.literal("ABORTED")]).readonly(),
+  'message': z.string().readonly(),
+}).readonly(),
+}), z.object({
+  'ok': z.literal(true).readonly(),
+  'value': z.object({
+  'path': z.union([z.literal(null), z.string()]).readonly(),
 }).readonly(),
 })]))
 let _adarkmaker_dsh_plugin_ide_codeIde_idePorts_parameter_0$schema$value
@@ -394,12 +429,21 @@ let _adarkmaker_dsh_plugin_ide_codeIde_ideEnvironment_parameter_0_strict$schema$
 const _adarkmaker_dsh_plugin_ide_codeIde_ideEnvironment_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideEnvironment_parameter_0_strict$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_ideFiles_parameter_0_strict$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_ideFiles_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideFiles_parameter_0_strict$schema$value ??= z.string())
+let _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0_strict$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0_strict$schema$value ??= z.string())
+let _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1_strict$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1_strict$schema$value ??= z.strictObject({
+  'paths': z.array(z.string()).readonly(),
+  'directory': z.string().readonly(),
+}))
 let _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0_strict$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_0_strict$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_1_strict$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_1_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideList_parameter_1_strict$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_ideOpenWindow_parameter_0_strict$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_ideOpenWindow_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_ideOpenWindow_parameter_0_strict$schema$value ??= z.string())
+let _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0_strict$schema$value
+const _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0_strict$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_idePorts_parameter_0_strict$schema$value
 const _adarkmaker_dsh_plugin_ide_codeIde_idePorts_parameter_0_strict$schema = () => (_adarkmaker_dsh_plugin_ide_codeIde_idePorts_parameter_0_strict$schema$value ??= z.string())
 let _adarkmaker_dsh_plugin_ide_codeIde_ideRead_parameter_0_strict$schema$value
@@ -513,7 +557,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideAsset_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"},"mime":{"type":"string"},"base64":{"type":"string"},"size":{"type":"number"}},"required":["path","mime","base64","size"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":182,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":199,"column":3},
     },
     'codeIde/ideCreateDirectory': {
       service: 'codeIde',
@@ -560,7 +604,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideCreateDirectory_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":147,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":164,"column":3},
     },
     'codeIde/ideEnvironment': {
       service: 'codeIde',
@@ -591,7 +635,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideEnvironment_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"frameworks":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"label":{"type":"string"},"version":{"type":"string"}},"required":["id","label"],"additionalProperties":true}},"runtimes":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"label":{"type":"string"},"version":{"type":"string"}},"required":["id","label"],"additionalProperties":true}},"packageManager":{"type":"object","properties":{"name":{"type":"string"},"version":{"type":"string"}},"required":["name"],"additionalProperties":true},"gitBranch":{"type":"string"},"typescript":{"type":"object","properties":{"version":{"type":"string"},"source":{"type":"string","enum":["local","workspace"]}},"required":["version","source"],"additionalProperties":true}},"required":["frameworks","runtimes"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":187,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":204,"column":3},
     },
     'codeIde/ideFiles': {
       service: 'codeIde',
@@ -622,7 +666,54 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideFiles_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"}},"truncated":{"type":"boolean"}},"required":["paths","truncated"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":172,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":189,"column":3},
+    },
+    'codeIde/ideImportExternal': {
+      service: 'codeIde',
+      implementation: 'importExternal',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'sessionId',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide#codeIde/ideImportExternal:sessionId',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0$schema,
+            jsonSchema: {"type":"string"},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide#codeIde/ideImportExternal:sessionId',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_0_strict$schema,
+            jsonSchema: {"type":"string"},
+          },
+        },
+        {
+          name: 'request',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide/types#IdeImportExternalRequest',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1$schema,
+            jsonSchema: {"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"}},"directory":{"type":"string"}},"required":["paths","directory"],"additionalProperties":true},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide/types#IdeImportExternalRequest',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_parameter_1_strict$schema,
+            jsonSchema: {"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"}},"directory":{"type":"string"}},"required":["paths","directory"],"additionalProperties":false},
+          },
+        },
+      ],
+      cancellation: { parameter: 'signal' },
+      result: {
+        mode: 'strict',
+        typeSymbol: '@adarkmaker/dsh-plugin-ide/types#IdeResult',
+        create: _adarkmaker_dsh_plugin_ide_codeIde_ideImportExternal_result$schema,
+        jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"paths":{"type":"array","items":{"type":"string"}}},"required":["paths"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
+      },
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":134,"column":3},
     },
     'codeIde/ideList': {
       service: 'codeIde',
@@ -669,7 +760,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideList_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"path":{"type":"string"},"kind":{"type":"string","enum":["file","directory","other"]},"size":{"type":"number"}},"required":["name","path","kind"],"additionalProperties":true}}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":122,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":139,"column":3},
     },
     'codeIde/ideOpenWindow': {
       service: 'codeIde',
@@ -699,7 +790,37 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideOpenWindow_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"opened":{"type":"boolean","const":true}},"required":["opened"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":94,"column":9},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":95,"column":9},
+    },
+    'codeIde/idePickFolder': {
+      service: 'codeIde',
+      implementation: 'pickFolder',
+      invocation: { kind: 'direct' },
+      parameters: [
+        {
+          name: 'sessionId',
+          source: 'json',
+          codec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide#codeIde/idePickFolder:sessionId',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0$schema,
+            jsonSchema: {"type":"string"},
+          },
+          strictCodec: {
+            mode: 'strict',
+            typeSymbol: '@adarkmaker/dsh-plugin-ide#codeIde/idePickFolder:sessionId',
+            create: _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_parameter_0_strict$schema,
+            jsonSchema: {"type":"string"},
+          },
+        },
+      ],
+      result: {
+        mode: 'strict',
+        typeSymbol: '@adarkmaker/dsh-plugin-ide/types#IdeResult',
+        create: _adarkmaker_dsh_plugin_ide_codeIde_idePickFolder_result$schema,
+        jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"oneOf":[{"type":"null","const":null},{"type":"string"}]}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
+      },
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":118,"column":9},
     },
     'codeIde/idePorts': {
       service: 'codeIde',
@@ -730,7 +851,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_idePorts_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"array","items":{"type":"object","properties":{"port":{"type":"number"},"addresses":{"type":"array","items":{"type":"string"}},"pid":{"type":"number"},"process":{"type":"string"}},"required":["port","addresses"],"additionalProperties":true}}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":167,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":184,"column":3},
     },
     'codeIde/ideRead': {
       service: 'codeIde',
@@ -777,7 +898,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideRead_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"text"},"path":{"type":"string"},"content":{"type":"string"},"version":{"type":"string"},"size":{"type":"number"},"eol":{"type":"string","enum":["lf","crlf","none"]}},"required":["kind","path","content","version","size","eol"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"binary"},"path":{"type":"string"},"size":{"type":"number"}},"required":["kind","path"],"additionalProperties":true},{"type":"object","properties":{"kind":{"type":"string","const":"too-large"},"path":{"type":"string"},"size":{"type":"number"}},"required":["kind","path"],"additionalProperties":true}]}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":127,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":144,"column":3},
     },
     'codeIde/ideRemove': {
       service: 'codeIde',
@@ -824,7 +945,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideRemove_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":142,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":159,"column":3},
     },
     'codeIde/ideRemoveDirectory': {
       service: 'codeIde',
@@ -871,7 +992,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideRemoveDirectory_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":157,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":174,"column":3},
     },
     'codeIde/ideRename': {
       service: 'codeIde',
@@ -918,7 +1039,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideRename_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"},"version":{"type":"string"},"size":{"type":"number"}},"required":["path","version","size"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":137,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":154,"column":3},
     },
     'codeIde/ideRenameDirectory': {
       service: 'codeIde',
@@ -965,7 +1086,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideRenameDirectory_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":152,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":169,"column":3},
     },
     'codeIde/ideReveal': {
       service: 'codeIde',
@@ -1012,7 +1133,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideReveal_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":162,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":179,"column":3},
     },
     'codeIde/ideSearch': {
       service: 'codeIde',
@@ -1059,7 +1180,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideSearch_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"matches":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"line":{"type":"number"},"column":{"type":"number"},"preview":{"type":"string"},"ranges":{"type":"array","items":{"type":"object","properties":{"start":{"type":"number"},"end":{"type":"number"}},"required":["start","end"],"additionalProperties":true}}},"required":["path","line","column","preview","ranges"],"additionalProperties":true}},"truncated":{"type":"boolean"},"filesScanned":{"type":"number"},"durationMs":{"type":"number"}},"required":["matches","truncated","filesScanned","durationMs"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":177,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":194,"column":3},
     },
     'codeIde/ideTarget': {
       service: 'codeIde',
@@ -1089,7 +1210,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideTarget_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"sessionId":{"type":"string"},"root":{"type":"string"},"hostId":{"oneOf":[{"type":"null","const":null},{"type":"string"}]},"hostLabel":{"type":"string"},"remote":{"type":"boolean"}},"required":["sessionId","root","hostId","hostLabel","remote"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":117,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":129,"column":3},
     },
     'codeIde/ideTypecheck': {
       service: 'codeIde',
@@ -1120,7 +1241,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideTypecheck_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"state":{"type":"string","enum":["ok","errors","unavailable","timed-out"]},"errors":{"type":"number"},"warnings":{"type":"number"},"diagnostics":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string"},"line":{"type":"number"},"column":{"type":"number"},"code":{"type":"string"},"message":{"type":"string"}},"required":["path","line","column","code","message"],"additionalProperties":true}},"durationMs":{"type":"number"},"message":{"type":"string"}},"required":["state","errors","warnings","diagnostics","durationMs"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":192,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":209,"column":3},
     },
     'codeIde/ideWrite': {
       service: 'codeIde',
@@ -1167,7 +1288,7 @@ export const TYPERT_REMOTE = createTypertRemoteInfo({
         create: _adarkmaker_dsh_plugin_ide_codeIde_ideWrite_result$schema,
         jsonSchema: {"oneOf":[{"type":"object","properties":{"ok":{"type":"boolean","const":false},"error":{"type":"object","properties":{"code":{"type":"string","enum":["BAD_PATH","SESSION_NOT_FOUND","HOST_UNAVAILABLE","NOT_FOUND","NOT_A_FILE","NOT_A_DIRECTORY","OUTSIDE_WORKSPACE","STALE_VERSION","ALREADY_EXISTS","PERMISSION_DENIED","FILE_TOO_LARGE","IO_ERROR","ABORTED"]},"message":{"type":"string"}},"required":["code","message"],"additionalProperties":true}},"required":["ok","error"],"additionalProperties":true},{"type":"object","properties":{"ok":{"type":"boolean","const":true},"value":{"type":"object","properties":{"path":{"type":"string"},"version":{"type":"string"},"size":{"type":"number"}},"required":["path","version","size"],"additionalProperties":true}},"required":["ok","value"],"additionalProperties":true}]},
       },
-      sourceLocation: {"file":"packages/ide/src/index.ts","line":132,"column":3},
+      sourceLocation: {"file":"packages/ide/src/index.ts","line":149,"column":3},
     },
   },
 }, z)

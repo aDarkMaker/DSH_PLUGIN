@@ -168,3 +168,16 @@ export interface IdeTypecheckResult {
 export interface IdeWindowOutcome {
   readonly opened: true
 }
+
+export interface IdeFolderPickOutcome {
+  readonly path: string | null
+}
+
+export interface IdeImportExternalRequest {
+  readonly paths: readonly string[]
+  readonly directory: string
+}
+
+export interface IdeImportExternalOutcome {
+  readonly paths: readonly string[]
+}

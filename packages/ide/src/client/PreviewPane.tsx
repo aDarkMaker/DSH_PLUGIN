@@ -2,6 +2,8 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent
 import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import type { CodeIdeRemote } from './api.ts'
+import { imagePreviewExtension } from './preview-extension-api.ts'
+import type { IdeImagePreviewContribution } from './preview-extension-api.ts'
 
 export type PreviewKind = 'markdown' | 'image' | 'csv'
 
@@ -123,7 +125,7 @@ function ImagePreview({ api, sessionId, path, t }: {
   )
 }
 
-export function PreviewPane({ api, sessionId, path, content, kind, t, onOpenWorkspaceFile }: {
+export function PreviewPane({ api, sessionId, path, content, kind, t, onOpenWorkspaceFile, imagePreview }: {
   readonly api: CodeIdeRemote
   readonly sessionId: string
   readonly path: string
@@ -131,6 +133,7 @@ export function PreviewPane({ api, sessionId, path, content, kind, t, onOpenWork
   readonly kind: PreviewKind
   readonly t: (key: string) => string
   readonly onOpenWorkspaceFile: (path: string, anchor?: string) => void
+  readonly imagePreview?: IdeImagePreviewContribution | undefined
 }): ReactElement {
   const deferred = useDeferredValue(content)
   const body = useRef<HTMLDivElement | null>(null)
@@ -213,7 +216,21 @@ export function PreviewPane({ api, sessionId, path, content, kind, t, onOpenWork
     if (resolved !== null) onOpenWorkspaceFile(resolved.path, resolved.anchor)
   }
 
-  if (kind === 'image') return <ImagePreview api={api} sessionId={sessionId} path={path} t={t} />
+  if (kind === 'image') {
+    if (imagePreview !== undefined) {
+      return (
+        <>
+          {imagePreview.render({
+            path,
+            extension: imagePreviewExtension(path),
+            sessionId,
+            loadAsset: signal => api.asset(sessionId, path, signal),
+          })}
+        </>
+      )
+    }
+    return <ImagePreview api={api} sessionId={sessionId} path={path} t={t} />
+  }
   if (kind === 'csv') {
     const delimiter = path.toLowerCase().endsWith('.tsv') ? '\t' : ','
     const rows = parseDelimited(deferred, delimiter)

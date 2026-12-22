@@ -7,3 +7,10 @@ declare module '*.svg' {
   const text: string
   export default text
 }
+
+interface Window {
+  readonly __gpsIdeDesktopDrag?: {
+    getPathForFile(file: File): string
+    startDrag(paths: readonly string[]): Promise<unknown>
+  }
+}

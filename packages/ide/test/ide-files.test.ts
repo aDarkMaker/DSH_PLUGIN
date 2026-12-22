@@ -230,6 +230,58 @@ describe('IDE file operations', () => {
     if (!rootDelete.ok) expect(rootDelete.error.code).toBe('BAD_PATH')
   })
 
+  test('copies computer files and folders into a workspace folder', async () => {
+    await mkdir(path.join(outside, 'incoming', 'nested'), { recursive: true })
+    await writeFile(path.join(outside, 'incoming', 'note.txt'), 'from the computer\n')
+    await writeFile(path.join(outside, 'incoming', 'nested', 'deep.txt'), 'nested\n')
+    await files.createDirectory('local-session', { path: 'imports' }, new AbortController().signal)
+    const result = await files.importExternal('local-session', {
+      paths: [path.join(outside, 'incoming', 'note.txt'), path.join(outside, 'incoming', 'nested')],
+      directory: 'imports',
+    }, new AbortController().signal)
+    expect(result).toMatchObject({ ok: true, value: { paths: ['imports/note.txt', 'imports/nested'] } })
+    expect(await readFile(path.join(root, 'imports', 'note.txt'), 'utf8')).toBe('from the computer\n')
+    expect(await readFile(path.join(root, 'imports', 'nested', 'deep.txt'), 'utf8')).toBe('nested\n')
+    expect(await readFile(path.join(outside, 'incoming', 'note.txt'), 'utf8')).toBe('from the computer\n')
+  })
+
+  test('rejects import conflicts and duplicate names before copying anything', async () => {
+    await mkdir(path.join(outside, 'a'), { recursive: true })
+    await mkdir(path.join(outside, 'b'), { recursive: true })
+    await writeFile(path.join(outside, 'a', 'same.txt'), 'one\n')
+    await writeFile(path.join(outside, 'b', 'same.txt'), 'two\n')
+    await files.createDirectory('local-session', { path: 'imports' }, new AbortController().signal)
+    await writeFile(path.join(root, 'src', 'same.txt'), 'workspace\n')
+    const duplicate = await files.importExternal('local-session', {
+      paths: [path.join(outside, 'a', 'same.txt'), path.join(outside, 'b', 'same.txt')],
+      directory: 'imports',
+    }, new AbortController().signal)
+    expect(duplicate.ok).toBe(false)
+    if (!duplicate.ok) expect(duplicate.error.code).toBe('ALREADY_EXISTS')
+    await expect(stat(path.join(root, 'imports', 'same.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
+
+    const collision = await files.importExternal('local-session', {
+      paths: [path.join(outside, 'a', 'same.txt')],
+      directory: 'src',
+    }, new AbortController().signal)
+    expect(collision.ok).toBe(false)
+    if (!collision.ok) expect(collision.error.code).toBe('ALREADY_EXISTS')
+    expect(await readFile(path.join(root, 'src', 'same.txt'), 'utf8')).toBe('workspace\n')
+    expect(await readFile(path.join(root, 'src', 'main.ts'), 'utf8')).toBe('const value = 1\n')
+  })
+
+  test('rejects invalid, nested and missing import destinations', async () => {
+    const relative = await files.importExternal('local-session', { paths: ['outside.txt'], directory: '' }, new AbortController().signal)
+    expect(relative.ok).toBe(false)
+    if (!relative.ok) expect(relative.error.code).toBe('BAD_PATH')
+    const self = await files.importExternal('local-session', { paths: [path.join(root, 'src')], directory: 'src' }, new AbortController().signal)
+    expect(self.ok).toBe(false)
+    if (!self.ok) expect(self.error.code).toBe('BAD_PATH')
+    const missing = await files.importExternal('local-session', { paths: [path.join(outside, 'secret.txt')], directory: 'missing' }, new AbortController().signal)
+    expect(missing.ok).toBe(false)
+    if (!missing.ok) expect(missing.error.code).toBe('NOT_FOUND')
+  })
+
   test('does not fall back to local paths when a remote host is unavailable', async () => {
     const result = await files.target('remote-session')
     expect(result.ok).toBe(false)

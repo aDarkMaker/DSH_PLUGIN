@@ -7,7 +7,7 @@ import { ActiveIdeSessionTracker, type SessionsService, type WorkspaceListObserv
 import type { SidebarRightService, WebTerminalsService } from './terminal-api.ts'
 import type { WorkspaceFilesRemoteService } from './file-watch.ts'
 import type { ProfileRemote, ProfileSkinService } from './profile-view.tsx'
-import type { DirectoryFlowOwnerProps, OpenFolderServices } from './open-folder.ts'
+import type { OpenFolderServices } from './open-folder.ts'
 
 const PANEL_ID = 'ide'
 
@@ -105,12 +105,6 @@ function IdeWindowHost(props: any): ReactNode {
       document.title = previousTitle
     }
   }, [])
-  const renderDirectoryPicker = (owner: DirectoryFlowOwnerProps): ReactNode => {
-    if (typeof props.renderFactorySlot !== 'function') return null
-    const browser = props.renderFactorySlot('directory.browser', owner, { fallback: null })
-    if (browser !== null && browser !== undefined) return browser
-    return props.renderFactorySlot('directory.browser.web', owner, { fallback: null })
-  }
   return (
     <Portal>
       <div ref={layer} className={`gps-ide-windowShell${props.native ? ' is-nativeWindow' : ''}`} data-shortcut-modal="ide" role="dialog" aria-modal="true">
@@ -125,7 +119,6 @@ function IdeWindowHost(props: any): ReactNode {
           workspaces={props.workspaces}
           profileRemote={props.profileRemote}
           folderServices={props.folderServices}
-          renderDirectoryPicker={renderDirectoryPicker}
         />
       </div>
     </Portal>
