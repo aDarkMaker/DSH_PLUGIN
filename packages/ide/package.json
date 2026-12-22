@@ -1,7 +1,7 @@
 {
   "name": "@adarkmaker/dsh-plugin-ide",
-  "version": "0.1.0",
-  "description": "A BranchedMenu-style workspace IDE for DSH with a typed file Explorer, CodeMirror tabs, Quick Open and a real Session terminal.",
+  "version": "0.2.0",
+  "description": "A BranchedMenu-style workspace IDE for DSH with a typed file Explorer, CodeMirror tabs, Quick Open, folder switching and a real Session terminal.",
   "type": "module",
   "icon": "./icon.svg",
   "exports": {
@@ -59,10 +59,13 @@
         "@deepseek-ai/dsh-api-workspace-files",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-directory-picker-browse",
+        "@deepseek-ai/dsh-client-ui-directory-picker-native",
         "@deepseek-ai/dsh-client-ui-sidebar",
         "@deepseek-ai/dsh-client-ui-sidebar-right",
         "@deepseek-ai/dsh-client-ui-workspace",
-        "@deepseek-ai/dsh-client-ui-session"
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-host-directory-picker-auto"
       ]
     }
   },

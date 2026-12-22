@@ -6,7 +6,7 @@ import type { IdeEntry } from '../types.ts'
 import { fileIconFor } from './file-icons.ts'
 import { folderIconFor } from './folder-icons.ts'
 import {
-  layoutTreeBody, TREE_INDENT, TREE_MESSAGE_HEIGHT, TREE_ROW, TREE_ROW_STEP, type TreeBodyLayout, type TreeChildLayout,
+  layoutTreeBody, treeBranchOffset, TREE_INDENT, TREE_MESSAGE_HEIGHT, TREE_ROW, TREE_ROW_STEP, type TreeBodyLayout, type TreeChildLayout,
 } from './tree-layout.ts'
 import { TREE_SETTLE_MS } from './motion.ts'
 
@@ -179,7 +179,7 @@ function TreeNode({ node, depth, context }: {
   const isChanged = context.changedPaths?.has(entry.path) === true
   const isPath = context.activePath !== null
     && (context.activePath === entry.path || (isDirectory && context.activePath.startsWith(`${entry.path}/`)))
-  const branchOffset = depth === 0 ? 0 : TREE_ROW_STEP
+  const branchOffset = treeBranchOffset(depth)
 
   const keyDown = (event: ReactKeyboardEvent<HTMLButtonElement>): void => {
     if (event.key === 'Enter' || event.key === 'F2' || event.key === 'F12') {

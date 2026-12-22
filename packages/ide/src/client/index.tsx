@@ -7,6 +7,7 @@ import { ActiveIdeSessionTracker, type SessionsService, type WorkspaceListObserv
 import type { SidebarRightService, WebTerminalsService } from './terminal-api.ts'
 import type { WorkspaceFilesRemoteService } from './file-watch.ts'
 import type { ProfileRemote, ProfileSkinService } from './profile-view.tsx'
+import type { DirectoryFlowOwnerProps, OpenFolderServices } from './open-folder.ts'
 
 const PANEL_ID = 'ide'
 
@@ -34,13 +35,23 @@ interface RemoteService extends WorkspaceFilesRemoteService {
   readonly profileSkin?: ProfileSkinService
 }
 
+interface WorkspacesService {
+  readonly list: WorkspaceListObserver
+  create(input: { readonly path: string }): Promise<{ readonly workspaceId: string }>
+}
+
+interface UiWorkspaceService {
+  connectWorkspace(workspaceId: string): Promise<string>
+}
+
 interface ClientContext {
   readonly slots: SlotsService
   readonly locale: LocaleService
   readonly remote: RemoteService
   readonly webTerminals: WebTerminalsService
   readonly sidebarRight: SidebarRightService
-  readonly workspaces: { readonly list: WorkspaceListObserver }
+  readonly workspaces: WorkspacesService
+  readonly uiWorkspace: UiWorkspaceService
   readonly sessions: SessionsService
   readonly layout: LayoutService
   effect(work: () => (() => void) | void, label?: string): void
@@ -94,6 +105,12 @@ function IdeWindowHost(props: any): ReactNode {
       document.title = previousTitle
     }
   }, [])
+  const renderDirectoryPicker = (owner: DirectoryFlowOwnerProps): ReactNode => {
+    if (typeof props.renderFactorySlot !== 'function') return null
+    const browser = props.renderFactorySlot('directory.browser', owner, { fallback: null })
+    if (browser !== null && browser !== undefined) return browser
+    return props.renderFactorySlot('directory.browser.web', owner, { fallback: null })
+  }
   return (
     <Portal>
       <div ref={layer} className={`gps-ide-windowShell${props.native ? ' is-nativeWindow' : ''}`} data-shortcut-modal="ide" role="dialog" aria-modal="true">
@@ -107,6 +124,8 @@ function IdeWindowHost(props: any): ReactNode {
           watchRemote={props.watchRemote}
           workspaces={props.workspaces}
           profileRemote={props.profileRemote}
+          folderServices={props.folderServices}
+          renderDirectoryPicker={renderDirectoryPicker}
         />
       </div>
     </Portal>
@@ -118,10 +137,15 @@ export async function apply(ctx: ClientContext): Promise<void> {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ide: dictionaries')
   const windowRequest = windowRequestFromHash()
   ctx.inject([
-    'remote.codeIde', 'remote.workspaceFiles', 'workspaces', 'sessions', 'layout', 'webTerminals', 'sidebarRight',
+    'remote.codeIde', 'remote.workspaceFiles', 'workspaces', 'uiWorkspace', 'sessions', 'layout', 'webTerminals', 'sidebarRight',
   ], (scope) => {
     const translate = scope.locale.bind(NS)
     const api = createCodeIdeApi(scope.remote.codeIde)
+    const folderServices: OpenFolderServices = {
+      createWorkspace: path => scope.workspaces.create({ path }),
+      connectWorkspace: workspaceId => scope.uiWorkspace.connectWorkspace(workspaceId),
+      openWindow: sessionId => api.openWindow(sessionId),
+    }
     const profileRemote: { profileSkin?: ProfileSkinService } = {}
     scope.inject(['remote.profileSkin'], (profileScope) => {
       const service = profileScope.remote.profileSkin
@@ -140,6 +164,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           terminals: scope.webTerminals,
           sidebarRight: scope.sidebarRight,
           workspaces: scope.workspaces.list,
+          folderServices,
           sessionId: windowRequest.sessionId,
           native: windowRequest.native,
         }),

@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "IDE",
-    "description": "Open a code IDE from the top-left to view and edit files in a local or execution-host workspace."
+    "description": "Open a code IDE from the top-left to view and edit files, open other folders, and work in local or execution-host workspaces."
   }
 }

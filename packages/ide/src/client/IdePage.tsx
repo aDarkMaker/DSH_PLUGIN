@@ -1,6 +1,6 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
-  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement,
+  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement, type ReactNode,
 } from 'react'
 import type { IdeEntry, IdeTarget, IdeTypecheckResult } from '../types.ts'
 import type { WorkspaceListObserver } from './session-tracker.ts'
@@ -16,6 +16,15 @@ import { SearchPanel } from './SearchPanel.tsx'
 import { fuzzyRanges, orderQuickFiles, scoreFile } from './file-search.ts'
 import { PreviewPane, defaultPreviewMode, previewKindFor } from './PreviewPane.tsx'
 import { EnvironmentStatusBar } from './EnvironmentStatus.tsx'
+import { NoticeToast } from './NoticeToast.tsx'
+import { WorkspaceFolderMenu } from './WorkspaceFolderMenu.tsx'
+import {
+  addRecentFolder, openFolderInNewWindow, parseRecentFolders, RECENT_FOLDERS_STORAGE_KEY, sameFolderPath,
+  type DirectoryFlowOwnerProps, type OpenFolderServices,
+} from './open-folder.ts'
+import {
+  NOTIFICATION_SETTINGS_STORAGE_KEY, parseNotificationSettings, type IdeNotice, type NotificationSettings, type NoticeTone,
+} from './notifications.ts'
 import { fileLanguageKey } from './language.ts'
 import { ideUiStorageKey, parseIdeUiRestore } from './ui-restore.ts'
 import {
@@ -229,6 +238,8 @@ export interface IdePageProps {
   readonly watchRemote: WorkspaceFilesRemoteService
   readonly workspaces: WorkspaceListObserver
   readonly profileRemote: ProfileRemote | undefined
+  readonly folderServices: OpenFolderServices
+  readonly renderDirectoryPicker: (owner: DirectoryFlowOwnerProps) => ReactNode
 }
 
 function workspaceTitleFor(workspaces: WorkspaceListObserver, sessionId: string): string {
@@ -302,7 +313,8 @@ function FuzzyText({ text, query }: { readonly text: string; readonly query: str
 }
 
 export function IdePage({
-  api, t, terminals, sidebarRight, sessionId, visible, watchRemote, workspaces, profileRemote,
+  api, t, terminals, sidebarRight, sessionId, visible, watchRemote, workspaces, profileRemote, folderServices,
+  renderDirectoryPicker,
 }: IdePageProps): ReactElement {
   const subscribeWorkspaces = useCallback(
     (listener: () => void) => workspaces.subscribe(listener),
@@ -334,6 +346,8 @@ export function IdePage({
       terminals={terminals}
       sidebarRight={sidebarRight}
       profileRemote={profileRemote}
+      folderServices={folderServices}
+      renderDirectoryPicker={renderDirectoryPicker}
     />
   )
 }
@@ -348,21 +362,43 @@ interface IdeWorkspaceProps {
   readonly terminals: WebTerminalsService
   readonly sidebarRight: SidebarRightService
   readonly profileRemote: ProfileRemote | undefined
+  readonly folderServices: OpenFolderServices
+  readonly renderDirectoryPicker: (owner: DirectoryFlowOwnerProps) => ReactNode
 }
 
 function IdeWorkspace({
-  api, sessionId, workspaceTitle, visible, watchRemote, t, terminals, sidebarRight, profileRemote,
+  api, sessionId, workspaceTitle, visible, watchRemote, t, terminals, sidebarRight, profileRemote, folderServices,
+  renderDirectoryPicker,
 }: IdeWorkspaceProps): ReactElement {
   const [state, setState] = useState<UiState>(() => CACHE.get(sessionId) ?? emptyUi())
   const stateRef = useRef(state)
   stateRef.current = state
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<IdeNotice | null>(null)
+  const noticeId = useRef(0)
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(() => {
+    try {
+      return parseNotificationSettings(window.localStorage.getItem(NOTIFICATION_SETTINGS_STORAGE_KEY))
+    } catch {
+      return parseNotificationSettings(null)
+    }
+  })
+  const notificationSettingsRef = useRef(notificationSettings)
+  notificationSettingsRef.current = notificationSettings
+  const [recentFolders, setRecentFolders] = useState<readonly string[]>(() => {
+    try {
+      return parseRecentFolders(window.localStorage.getItem(RECENT_FOLDERS_STORAGE_KEY))
+    } catch {
+      return []
+    }
+  })
+  const [folderFlow, setFolderFlow] = useState<{ readonly busy: boolean } | null>(null)
   const [cursor, setCursor] = useState<{ readonly line: number; readonly column: number } | null>(null)
   const [targetAttempt, setTargetAttempt] = useState(0)
   const [quick, setQuick] = useState<QuickOpenState | null>(null)
   const [recentFiles, setRecentFiles] = useState<readonly string[]>(() => storedRecentFiles(sessionId))
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null)
   const [confirmBusy, setConfirmBusy] = useState(false)
+  const [typecheckDialogOpen, setTypecheckDialogOpen] = useState(false)
   const [sidebarSearchOpen, setSidebarSearchOpen] = useState(false)
   const [searchFocusSignal, setSearchFocusSignal] = useState(0)
   const [reveal, setReveal] = useState<{ readonly path: string; readonly line: number; readonly column: number; readonly token: number } | null>(null)
@@ -490,11 +526,41 @@ function IdeWorkspace({
     setConsoleEntries(previous => [...previous.slice(-199), { id: consoleId.current, time, level, message }])
   }, [])
 
+  const pushNotice = useCallback((key: string, message: string, tone: NoticeTone = 'info'): void => {
+    if (notificationSettingsRef.current.mutedKeys.includes(key)) return
+    noticeId.current += 1
+    setNotice({ id: noticeId.current, key, message, tone })
+  }, [])
+
   const failNotice = useCallback((prefix: string, message?: string): void => {
     const text = message === undefined || message === '' ? prefix : `${prefix}: ${message}`
-    setNotice(text)
+    pushNotice(`error:${prefix}`, text, 'error')
     appendConsole('error', text)
-  }, [appendConsole])
+  }, [appendConsole, pushNotice])
+
+  const dismissNotice = useCallback((): void => { setNotice(null) }, [])
+
+  const rememberFolder = useCallback((path: string): void => {
+    setRecentFolders(previous => {
+      const next = addRecentFolder(previous, path)
+      if (next.length === previous.length && next.every((item, index) => item === previous[index])) return previous
+      try {
+        window.localStorage.setItem(RECENT_FOLDERS_STORAGE_KEY, JSON.stringify(next))
+      } catch {}
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(NOTIFICATION_SETTINGS_STORAGE_KEY, JSON.stringify(notificationSettings))
+    } catch {}
+  }, [notificationSettings])
+
+  useEffect(() => {
+    const root = state.target?.root
+    if (root !== undefined) rememberFolder(root)
+  }, [rememberFolder, state.target?.root])
 
   const runConfirmAction = useCallback(async (action: DialogAction): Promise<void> => {
     if (confirmBusy) return
@@ -707,20 +773,14 @@ function IdeWorkspace({
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
       if (event.key.toLowerCase() !== 'j') return
-      if (quick !== null || confirmDialog !== null) return
+      if (quick !== null || confirmDialog !== null || typecheckDialogOpen) return
       event.preventDefault()
       event.stopPropagation()
       if (!event.repeat) toggleTerminal()
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [confirmDialog, quick, toggleTerminal, visible])
-
-  useEffect(() => {
-    if (notice === null) return
-    const timeout = window.setTimeout(() => setNotice(null), 5000)
-    return () => window.clearTimeout(timeout)
-  }, [notice])
+  }, [confirmDialog, quick, toggleTerminal, typecheckDialogOpen, visible])
 
   const hasDirtyBuffers = Object.values(state.files)
     .some(buffer => buffer.kind === 'text' && buffer.content !== buffer.saved)
@@ -962,7 +1022,7 @@ function IdeWorkspace({
         notify(message, kind = 'info') {
           if (kind === 'error') failNotice(message)
           else {
-            setNotice(message)
+            pushNotice(`extension:${message}`, message)
             appendConsole('info', message)
           }
         },
@@ -970,7 +1030,7 @@ function IdeWorkspace({
     } catch (error) {
       failNotice(`${command.label} failed`, error instanceof Error ? error.message : undefined)
     }
-  }, [appendConsole, failNotice, updateContent])
+  }, [appendConsole, failNotice, pushNotice, updateContent])
 
   const handleCheckResult = useCallback((result: IdeTypecheckResult): void => {
     setProblems(result)
@@ -1112,11 +1172,11 @@ function IdeWorkspace({
     if (buffer === undefined || buffer.kind !== 'text') return
     try {
       await navigator.clipboard.writeText(buffer.content)
-      setNotice(t('copied'))
+      pushNotice('copied', t('copied'))
     } catch (error) {
       failNotice(t('copyFailed'), error instanceof Error ? error.message : undefined)
     }
-  }, [failNotice, t])
+  }, [failNotice, pushNotice, t])
 
   const performCloseTab = useCallback((path: string): void => {
     update(previous => {
@@ -1520,11 +1580,11 @@ function IdeWorkspace({
   const copyText = useCallback(async (text: string): Promise<void> => {
     try {
       await navigator.clipboard.writeText(text)
-      setNotice(t('pathCopied'))
+      pushNotice('pathCopied', t('pathCopied'))
     } catch (error) {
       failNotice(t('copyFailed'), error instanceof Error ? error.message : undefined)
     }
-  }, [failNotice, t])
+  }, [failNotice, pushNotice, t])
 
   const copyPath = useCallback((entry: IdeEntry): void => {
     const root = stateRef.current.target?.root
@@ -1558,7 +1618,7 @@ function IdeWorkspace({
     const name = current.value.trim()
     if (name === '') return
     if (name === '.' || name === '..' || name.includes('/') || name.includes('\\')) {
-      setNotice(t('nameInvalid'))
+      pushNotice('nameInvalid', t('nameInvalid'))
       return
     }
     const path = current.directory === '' ? name : `${current.directory}/${name}`
@@ -1594,7 +1654,7 @@ function IdeWorkspace({
     }
     draftRef.current = null
     setDraft(null)
-  }, [createNewDirectory, createNewFile, performRename, t])
+  }, [createNewDirectory, createNewFile, performRename, pushNotice, t])
 
   const changeDraft = useCallback((value: string): void => {
     setDraft(previous => {
@@ -1698,7 +1758,7 @@ function IdeWorkspace({
   }
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (quick !== null || confirmDialog !== null) return
+    if (quick !== null || confirmDialog !== null || typecheckDialogOpen) return
     const pluginCommand = editorCommands.find(command => command.shortcut !== undefined && editorCommandMatchesShortcut(command.shortcut, event))
     if (pluginCommand !== undefined) {
       event.preventDefault()
@@ -1781,6 +1841,37 @@ function IdeWorkspace({
   const retryTreeDir = useCallback((path: string): void => { void loadDir(path) }, [loadDir])
   const selectRootDirectory = useCallback((): void => { setSelectedDirectory('') }, [])
 
+  const chooseFolder = useCallback((): void => {
+    setFolderFlow(current => current?.busy === true ? current : { busy: false })
+  }, [])
+
+  const cancelFolderPicker = useCallback((): void => {
+    setFolderFlow(current => current?.busy === true ? current : null)
+  }, [])
+
+  const failFolderPicker = useCallback((message: string): void => {
+    setFolderFlow(null)
+    failNotice(t('openFolderFailed'), message)
+  }, [failNotice, t])
+
+  const launchFolder = useCallback(async (path: string): Promise<void> => {
+    if (stateRef.current.target !== null && sameFolderPath(stateRef.current.target.root, path)) {
+      setFolderFlow(null)
+      pushNotice('folderAlreadyOpen', t('folderAlreadyOpen'))
+      return
+    }
+    setFolderFlow({ busy: true })
+    const outcome = await openFolderInNewWindow(path, folderServices)
+    if (!outcome.ok) {
+      setFolderFlow(null)
+      failNotice(t('openFolderFailed'), outcome.error)
+      return
+    }
+    rememberFolder(path)
+    setFolderFlow(null)
+    pushNotice('folderOpened', `${t('folderOpened')}: ${workspaceFolderName(path)}`)
+  }, [failNotice, folderServices, pushNotice, rememberFolder, t])
+
   return (
     <div
       className={`gps-ide${state.target?.remote === true ? ' is-remote' : ''}${profileBackground === undefined ? '' : ' has-profileBackground'}`}
@@ -1791,12 +1882,21 @@ function IdeWorkspace({
       <style>{cssText}</style>
       <header className="gps-ide-header">
         <div className="gps-ide-headerTarget">
-          <span
-            className="gps-ide-workspaceName"
-            title={state.target === null ? workspaceTitle : state.target.root}
-          >{state.target === null
-              ? workspaceTitle || t('workspace')
-              : workspaceFolderName(state.target.root) || t('workspace')}</span>
+          {state.target === null ? (
+            <span
+              className="gps-ide-workspaceName"
+              title={workspaceTitle}
+            >{workspaceTitle || t('workspace')}</span>
+          ) : (
+            <WorkspaceFolderMenu
+              root={state.target.root}
+              recentFolders={recentFolders}
+              disabled={folderFlow?.busy === true}
+              t={t}
+              onOpenFolder={chooseFolder}
+              onOpenRecent={path => { void launchFolder(path) }}
+            />
+          )}
           {state.target !== null && (
             <span className={`gps-ide-hostBadge${state.target.remote ? ' is-remote' : ''}`}>
               {state.target.remote ? `${t('remote')} · ${state.target.hostLabel}` : t('local')}
@@ -2044,7 +2144,9 @@ function IdeWorkspace({
                                 message: t('unsavedClose'),
                                 actions: [{
                                   label: t('reloadFromDisk'),
-                                  run: () => { void loadFile(activePath, true).then(() => setNotice(t('fileChanged'))) },
+                                  run: () => {
+                                    void loadFile(activePath, true).then(() => { pushNotice('fileChanged', t('fileChanged')) })
+                                  },
                                 }],
                               })
                             }}>{t('reloadFromDisk')}</button>
@@ -2167,12 +2269,29 @@ function IdeWorkspace({
               environmentSignal={environmentSignal}
               onOpenDiagnostic={(path, line, column) => { void openFileAt(path, line, column) }}
               onCheckResult={handleCheckResult}
+              onDialogOpenChange={setTypecheckDialogOpen}
             />
           </section>
         </div>
       )}
 
-      {notice !== null && <div className="gps-ide-toast" role="status">{notice}</div>}
+      {notice !== null && (
+        <NoticeToast
+          key={notice.id}
+          notice={notice}
+          settings={notificationSettings}
+          t={t}
+          onDismiss={dismissNotice}
+          onSettingsChange={setNotificationSettings}
+        />
+      )}
+      {folderFlow !== null && renderDirectoryPicker({
+        open: true,
+        busy: folderFlow.busy,
+        onPicked: path => { void launchFolder(path) },
+        onCancel: cancelFolderPicker,
+        onError: failFolderPicker,
+      })}
       <ExplorerMenu
         menu={treeMenu}
         t={t}
@@ -2256,6 +2375,7 @@ function IdeWorkspace({
                     key={path}
                     role="option"
                     aria-selected={index === quick.index}
+                    title={path}
                     className={`gps-ide-quickResult${index === quick.index ? ' is-selected' : ''}`}
                     onMouseEnter={() => setQuick({ ...quick, index })}
                     onClick={() => openFileNow(path)}

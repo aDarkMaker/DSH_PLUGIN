@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { IdeEntry } from '../src/types.ts'
 import {
-  layoutTreeBody, TREE_END, TREE_INDENT, TREE_MESSAGE_HEIGHT, TREE_PAD, TREE_RADIUS, TREE_ROW, TREE_ROW_STEP, TREE_TRUNK,
+  layoutTreeBody, treeBranchOffset, TREE_END, TREE_INDENT, TREE_MAX_INDENT_DEPTH, TREE_MESSAGE_HEIGHT, TREE_PAD, TREE_RADIUS, TREE_ROW,
+  TREE_ROW_STEP, TREE_TRUNK,
 } from '../src/client/tree-layout.ts'
 
 const file = (path: string): IdeEntry => ({ name: path.slice(path.lastIndexOf('/') + 1), path, kind: 'file' })
@@ -41,6 +42,11 @@ describe('IDE tree layout', () => {
     expect(TREE_INDENT).toBeLessThanOrEqual(20)
     expect(TREE_ROW_STEP).toBe(12)
     expect(TREE_END).toBeGreaterThanOrEqual(TREE_TRUNK + TREE_RADIUS)
+    expect(treeBranchOffset(0)).toBe(0)
+    expect(treeBranchOffset(1)).toBe(TREE_ROW_STEP)
+    expect(treeBranchOffset(TREE_MAX_INDENT_DEPTH - 1)).toBe(TREE_ROW_STEP)
+    expect(treeBranchOffset(TREE_MAX_INDENT_DEPTH)).toBe(0)
+    expect(treeBranchOffset(TREE_MAX_INDENT_DEPTH + 4)).toBe(0)
   })
 
   test('an expanded directory without loaded entries reserves no placeholder row', () => {

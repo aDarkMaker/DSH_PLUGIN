@@ -8,6 +8,11 @@ export const TREE_END = TREE_INDENT - 3
 export const TREE_ROW_STEP = 12
 export const TREE_PAD = 6
 export const TREE_MESSAGE_HEIGHT = 30
+export const TREE_MAX_INDENT_DEPTH = 8
+
+export function treeBranchOffset(depth: number): number {
+  return depth === 0 || depth >= TREE_MAX_INDENT_DEPTH ? 0 : TREE_ROW_STEP
+}
 
 export interface TreeBodyLayout {
   readonly children: readonly TreeChildLayout[]

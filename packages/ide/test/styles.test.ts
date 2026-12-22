@@ -44,6 +44,38 @@ describe('IDE stylesheet guard', () => {
     expect(css).toContain('transition: visibility 0s linear 160ms')
   })
 
+  test('keeps the tree width constrained and uses a slim custom Explorer scrollbar', () => {
+    const rootStart = css.indexOf('.gps-ide-treeRoot {')
+    expect(rootStart).toBeGreaterThanOrEqual(0)
+    const rootRule = css.slice(rootStart, css.indexOf('}', rootStart) + 1)
+    expect(rootRule).toContain('width: 100%')
+    expect(rootRule).not.toContain('width: max-content')
+    expect(css).toContain('.gps-ide-treeScroll::-webkit-scrollbar {\n  width: 6px')
+    expect(css).toContain('.gps-ide-treeScroll::-webkit-scrollbar-track')
+    expect(css).toContain('.gps-ide-treeScroll::-webkit-scrollbar-button {\n  display: none')
+    expect(css).toContain('.gps-ide-treeScroll::-webkit-scrollbar-thumb')
+    expect(css).toContain('overflow-x: hidden')
+  })
+
+  test('ellipsizes long file names in the tree, tabs, quick open and search results', () => {
+    for (const selector of ['.gps-ide-treeName', '.gps-ide-tabName', '.gps-ide-quickName', '.gps-ide-searchFileName']) {
+      const start = css.indexOf(`${selector} {`)
+      expect(start).toBeGreaterThanOrEqual(0)
+      const rule = css.slice(start, css.indexOf('}', start) + 1)
+      expect(rule).toContain('overflow: hidden')
+      expect(rule).toContain('text-overflow: ellipsis')
+      expect(rule).toContain('white-space: nowrap')
+    }
+    const quickNameStart = css.indexOf('.gps-ide-quickName {')
+    const quickNameRule = css.slice(quickNameStart, css.indexOf('}', quickNameStart) + 1)
+    expect(quickNameRule).toContain('min-width: 0')
+    expect(quickNameRule).toContain('max-width: 65%')
+    const quickDirStart = css.indexOf('.gps-ide-quickDir {')
+    const quickDirRule = css.slice(quickDirStart, css.indexOf('}', quickDirStart) + 1)
+    expect(quickDirRule).toContain('flex: 1 1 auto')
+    expect(quickDirRule).toContain('min-width: 0')
+  })
+
   test('keeps extension decorations, centered dialogs and input focus-ring guards', () => {
     expect(css).toContain('.gps-ide-indent-misaligned')
     expect(css).toContain('.gps-ide-rainbowCsv-0')

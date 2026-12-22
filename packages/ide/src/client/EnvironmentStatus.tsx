@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactElement } from 'react'
 import type { IdeEnvironment, IdeTypecheckResult } from '../types.ts'
 import type { CodeIdeRemote } from './api.ts'
 
-export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, environmentSignal, onOpenDiagnostic, onCheckResult }: {
+export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, environmentSignal, onOpenDiagnostic, onCheckResult, onDialogOpenChange }: {
   readonly api: CodeIdeRemote
   readonly sessionId: string
   readonly root: string
@@ -11,13 +11,16 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
   readonly environmentSignal: number
   readonly onOpenDiagnostic: (path: string, line: number, column: number) => void
   readonly onCheckResult?: (result: IdeTypecheckResult) => void
+  readonly onDialogOpenChange?: (open: boolean) => void
 }): ReactElement {
   const [environment, setEnvironment] = useState<IdeEnvironment | null>(null)
   const [check, setCheck] = useState<IdeTypecheckResult | null>(null)
   const [checking, setChecking] = useState(false)
-  const [popover, setPopover] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(false)
   const controller = useRef<AbortController | null>(null)
   const checkController = useRef<AbortController | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const dialogRef = useRef<HTMLDivElement | null>(null)
   const publishCheck = useCallback((result: IdeTypecheckResult): void => {
     setCheck(result)
     onCheckResult?.(result)
@@ -53,7 +56,7 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
     controller.current = next
     setEnvironment(null)
     setCheck(null)
-    setPopover(false)
+    setDialogOpen(false)
     void (async () => {
       try {
         const result = await api.environment(sessionId, next.signal)
@@ -75,6 +78,14 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
     runCheck()
   }, [checkSignal, runCheck])
 
+  useEffect(() => {
+    onDialogOpenChange?.(dialogOpen)
+  }, [dialogOpen, onDialogOpenChange])
+
+  useEffect(() => {
+    if (dialogOpen) dialogRef.current?.focus()
+  }, [dialogOpen])
+
   const typecheckLabel = checking
     ? 'TypeScript …'
     : check === null
@@ -88,6 +99,44 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
             : 'TypeScript —'
   const frameworks = environment?.frameworks ?? []
   const runtimes = environment?.runtimes ?? []
+  const summary = check === null
+    ? checking ? t('typecheckChecking') : t('typecheckNotRun')
+    : check.state === 'errors'
+      ? `${check.errors} TypeScript error${check.errors === 1 ? '' : 's'}`
+      : check.state === 'ok' ? t('typecheckPassed') : check.message ?? t('typecheckUnavailable')
+
+  const closeDialog = (restoreFocus = true): void => {
+    setDialogOpen(false)
+    if (restoreFocus) triggerRef.current?.focus()
+  }
+
+  const onDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      closeDialog()
+      return
+    }
+    if (event.key !== 'Tab') return
+    const dialog = dialogRef.current
+    if (dialog === null) return
+    const items = [...dialog.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [href], [tabindex]:not([tabindex="-1"])',
+    )].filter(item => item.getAttribute('aria-hidden') !== 'true')
+    if (items.length === 0) {
+      event.preventDefault()
+      dialog.focus()
+      return
+    }
+    const first = items[0]!
+    const last = items[items.length - 1]!
+    const active = document.activeElement
+    if (event.shiftKey ? active === first || !dialog.contains(active) : active === last || !dialog.contains(active)) {
+      event.preventDefault()
+      const target = event.shiftKey ? last : first
+      target.focus()
+    }
+  }
 
   return (
     <footer className="gps-ide-environmentBar" aria-busy={checking || environment === null}>
@@ -104,12 +153,18 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
           </span>
         )}
         <button
+          ref={triggerRef}
           type="button"
           className={`gps-ide-environmentItem gps-ide-environmentButton${check?.state === 'errors' ? ' is-error' : ''}${check?.state === 'ok' ? ' is-ok' : ''}`}
           title={check?.message ?? t('typecheckHint')}
-          aria-expanded={popover}
+          aria-haspopup="dialog"
+          aria-expanded={dialogOpen}
           onClick={() => {
-            setPopover(open => !open)
+            if (dialogOpen) {
+              closeDialog()
+              return
+            }
+            setDialogOpen(true)
             runCheck()
           }}
         >{typecheckLabel}</button>
@@ -136,31 +191,64 @@ export function EnvironmentStatusBar({ api, sessionId, root, t, checkSignal, env
           </span>
         )}
       </div>
-      {popover && check !== null && (
-        <div className="gps-ide-typecheckPopover" role="dialog" aria-label="TypeScript">
-          <div className="gps-ide-typecheckPopoverTitle">
-            {check.state === 'errors'
-              ? `${check.errors} TypeScript error${check.errors === 1 ? '' : 's'}`
-              : check.state === 'ok' ? t('typecheckPassed') : check.message ?? t('typecheckUnavailable')}
-          </div>
-          {check.diagnostics.length > 0 && (
-            <div className="gps-ide-typecheckDiagnostics">
-              {check.diagnostics.slice(0, 60).map((diagnostic, index) => (
-                <button
-                  key={`${diagnostic.path}:${diagnostic.line}:${diagnostic.column}:${diagnostic.code}:${index}`}
-                  type="button"
-                  className="gps-ide-typecheckDiagnostic"
-                  onClick={() => {
-                    setPopover(false)
-                    onOpenDiagnostic(diagnostic.path, diagnostic.line, diagnostic.column)
-                  }}
-                >
-                  <span className="gps-ide-typecheckLocation">{diagnostic.path}:{diagnostic.line}:{diagnostic.column}</span>
-                  <span className="gps-ide-typecheckMessage">{diagnostic.code} · {diagnostic.message}</span>
-                </button>
-              ))}
+      {dialogOpen && (
+        <div
+          className="gps-ide-typecheckBackdrop"
+          onMouseDown={event => { if (event.target === event.currentTarget) closeDialog() }}
+        >
+          <div
+            ref={dialogRef}
+            className="gps-ide-typecheckDialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="gps-ide-typecheck-title"
+            aria-busy={checking}
+            tabIndex={-1}
+            onKeyDown={onDialogKeyDown}
+          >
+            <div className="gps-ide-typecheckHeader">
+              <div>
+                <div id="gps-ide-typecheck-title" className="gps-ide-typecheckTitle">TypeScript</div>
+                <div className="gps-ide-typecheckSummary">{summary}</div>
+              </div>
+              <button
+                type="button"
+                className="gps-ide-typecheckClose"
+                aria-label={t('closeDialog')}
+                title={t('closeDialog')}
+                onClick={() => closeDialog()}
+              >×</button>
             </div>
-          )}
+            {check === null ? (
+              <div className="gps-ide-typecheckEmpty" role="status">
+                {checking ? t('typecheckChecking') : t('typecheckNotRun')}
+              </div>
+            ) : check.diagnostics.length > 0 ? (
+              <div className="gps-ide-typecheckDiagnostics">
+                {check.diagnostics.slice(0, 60).map((diagnostic, index) => (
+                  <button
+                    key={`${diagnostic.path}:${diagnostic.line}:${diagnostic.column}:${diagnostic.code}:${index}`}
+                    type="button"
+                    className="gps-ide-typecheckDiagnostic"
+                    onClick={() => {
+                      closeDialog(false)
+                      onOpenDiagnostic(diagnostic.path, diagnostic.line, diagnostic.column)
+                    }}
+                  >
+                    <span className="gps-ide-typecheckLocation">{diagnostic.path}:{diagnostic.line}:{diagnostic.column}</span>
+                    <span className="gps-ide-typecheckMessage">{diagnostic.code} · {diagnostic.message}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="gps-ide-typecheckEmpty" role="status">
+                {check.state === 'ok' ? t('typecheckPassed') : check.message ?? t('typecheckUnavailable')}
+              </div>
+            )}
+            <div className="gps-ide-typecheckFooter">
+              <button type="button" className="gps-ide-button" onClick={() => closeDialog()}>{t('closeDialog')}</button>
+            </div>
+          </div>
         </div>
       )}
     </footer>
