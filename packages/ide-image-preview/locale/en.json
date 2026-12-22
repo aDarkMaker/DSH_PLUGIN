@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Image Preview",
+    "description": "A zoomable viewer for SVG, PNG, JPEG, GIF, WebP, BMP, ICO and AVIF files in the DSH right sidebar and the IDE."
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "图片预览",
+    "description": "在 DSH 右侧文件区和 IDE 中预览 SVG、PNG、JPEG、GIF、WebP、BMP、ICO 和 AVIF 图片。"
+  }
+}

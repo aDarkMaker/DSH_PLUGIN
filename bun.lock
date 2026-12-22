@@ -110,6 +110,13 @@
         "@deepseek-ai/cordis": "~4.2.1",
       },
     },
+    "packages/ide-image-preview": {
+      "name": "@adarkmaker/dsh-plugin-ide-image-preview",
+      "version": "0.1.0",
+      "peerDependencies": {
+        "@deepseek-ai/cordis": "~4.2.1",
+      },
+    },
     "packages/ide-indent-rainbow": {
       "name": "@adarkmaker/dsh-plugin-ide-indent-rainbow",
       "version": "0.1.0",
@@ -213,6 +220,8 @@
     "@adarkmaker/dsh-plugin-ide": ["@adarkmaker/dsh-plugin-ide@workspace:packages/ide"],
 
     "@adarkmaker/dsh-plugin-ide-function-scope-line": ["@adarkmaker/dsh-plugin-ide-function-scope-line@workspace:packages/ide-function-scope-line"],
+
+    "@adarkmaker/dsh-plugin-ide-image-preview": ["@adarkmaker/dsh-plugin-ide-image-preview@workspace:packages/ide-image-preview"],
 
     "@adarkmaker/dsh-plugin-ide-indent-rainbow": ["@adarkmaker/dsh-plugin-ide-indent-rainbow@workspace:packages/ide-indent-rainbow"],
 

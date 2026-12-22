@@ -1,0 +1,157 @@
+.dsh-image-viewer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dsw-alias-bg-base, #18191c);
+  color: var(--dsw-alias-label-primary, #e6e8eb);
+  font-family: var(--dsw-font-family, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dsh-image-viewer *,
+.dsh-image-viewer *::before,
+.dsh-image-viewer *::after {
+  box-sizing: border-box;
+}
+
+.dsh-image-viewer-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1, rgb(127 127 127 / 22%));
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #232426) 84%, transparent);
+}
+
+.dsh-image-viewer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.dsh-image-viewer-meta {
+  flex: 0 0 auto;
+  color: var(--dsw-alias-label-tertiary, #9298a3);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dsh-image-viewer-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l1, rgb(127 127 127 / 22%));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base, #18191c) 72%, transparent);
+}
+
+.dsh-image-viewer-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #aeb5bf);
+  font: inherit;
+  font-size: 11px;
+  line-height: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dsh-image-viewer-button:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgb(127 127 127 / 18%));
+  color: var(--dsw-alias-label-primary, #e6e8eb);
+}
+
+.dsh-image-viewer-button:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, #4b7ddd);
+  outline-offset: -1px;
+}
+
+.dsh-image-viewer-button[aria-pressed='true'] {
+  background: var(--dsw-alias-interactive-bg-hover-solid, var(--dsw-alias-bg-layer-2, #303237));
+  color: var(--dsw-alias-label-primary, #e6e8eb);
+}
+
+.dsh-image-viewer-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  background-color: var(--dsw-alias-bg-base, #18191c);
+  background-image:
+    linear-gradient(45deg, color-mix(in srgb, var(--dsw-alias-label-tertiary, #9298a3) 11%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-tertiary, #9298a3) 11%, transparent) 75%),
+    linear-gradient(45deg, color-mix(in srgb, var(--dsw-alias-label-tertiary, #9298a3) 11%, transparent) 25%, transparent 25%, transparent 75%, color-mix(in srgb, var(--dsw-alias-label-tertiary, #9298a3) 11%, transparent) 75%);
+  background-position: 0 0, 8px 8px;
+  background-size: 16px 16px;
+}
+
+.dsh-image-viewer.is-actual .dsh-image-viewer-stage {
+  display: block;
+}
+
+.dsh-image-viewer-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.dsh-image-viewer.is-actual .dsh-image-viewer-image {
+  max-width: none;
+  max-height: none;
+}
+
+.dsh-image-viewer-message {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 0;
+  padding: 24px;
+  color: var(--dsw-alias-label-tertiary, #9298a3);
+  text-align: center;
+}
+
+.dsh-image-viewer-message.is-error {
+  color: var(--dsw-alias-state-error-primary, #e26d6d);
+}
+
+.dsh-image-viewer-retry {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--dsw-alias-border-l2, rgb(127 127 127 / 34%));
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #e6e8eb);
+  font: inherit;
+  cursor: pointer;
+}
+
+.dsh-image-viewer-retry:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgb(127 127 127 / 18%));
+}

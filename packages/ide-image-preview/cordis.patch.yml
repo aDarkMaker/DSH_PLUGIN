@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-plugin-ide-image-preview
+      name: '@adarkmaker/dsh-plugin-ide-image-preview'
