@@ -97,6 +97,26 @@ describe('IDE stylesheet guard', () => {
     expect(preloadSource).toContain("ipcRenderer.invoke('gps-ide:is-fullscreen')")
   })
 
+  test('rotates only the centered fold chevron and disables its motion for reduced-motion users', () => {
+    expect(css).toContain('@keyframes gps-ide-fold-chevron-open')
+    expect(css).toContain('@keyframes gps-ide-fold-chevron-close')
+    expect(css).toContain('animation: gps-ide-fold-chevron-close 140ms ease-out')
+    expect(css).toContain('animation: gps-ide-fold-chevron-open 160ms cubic-bezier(0.2, 0.75, 0.3, 1)')
+    expect(css).not.toContain('gps-ide-foldCollapse')
+    expect(css).not.toContain('gps-ide-foldReveal')
+    const gutterStart = css.indexOf('.gps-ide .cm-foldGutter .cm-gutterElement {')
+    expect(gutterStart).toBeGreaterThanOrEqual(0)
+    const gutterRule = braceBlock(css, gutterStart)
+    expect(gutterRule).toContain('display: flex')
+    expect(gutterRule).toContain('align-items: center')
+    expect(gutterRule).toContain('justify-content: center')
+    expect(css).toContain('transform-box: view-box')
+    expect(css).toContain('transform-origin: center')
+    const reducedStart = css.indexOf('@media (prefers-reduced-motion: reduce) {')
+    expect(reducedStart).toBeGreaterThanOrEqual(0)
+    expect(braceBlock(css, reducedStart)).toContain('.gps-ide-foldMarker.is-animating .gps-ide-foldChevron')
+  })
+
   test('keeps the tree width constrained and uses a slim custom Explorer scrollbar', () => {
     const rootStart = css.indexOf('.gps-ide-treeRoot {')
     expect(rootStart).toBeGreaterThanOrEqual(0)

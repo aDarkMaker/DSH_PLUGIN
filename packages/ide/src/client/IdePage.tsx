@@ -10,9 +10,14 @@ import { changedLineNumbers } from './change-lines.ts'
 import { WorkspaceWatchSet, type WorkspaceFilesRemoteService } from './file-watch.ts'
 import { FileTree, type TreeDraft } from './FileTree.tsx'
 import { ExplorerMenu, type ExplorerMenuState } from './ExplorerMenu.tsx'
+import { TabMenu, type TabMenuCommand, type TabMenuState } from './TabMenu.tsx'
+import { nextActiveTab, tabCloseTargets } from './tab-actions.ts'
 import { CodeEditor } from './CodeEditor.tsx'
 import { FileIcon } from './FileIcon.tsx'
 import { SearchPanel } from './SearchPanel.tsx'
+import {
+  definitionHoverInfo, resolveDefinitionAt, type DefinitionFiles, type DefinitionHoverInfo,
+} from './definition.ts'
 import { fuzzyRanges, orderQuickFiles, scoreFile } from './file-search.ts'
 import { PreviewPane, defaultPreviewMode, previewKindFor } from './PreviewPane.tsx'
 import { EnvironmentStatusBar } from './EnvironmentStatus.tsx'
@@ -409,6 +414,7 @@ function IdeWorkspace({
   const [uiHydrated, setUiHydrated] = useState(false)
   const restoreAttempted = useRef(false)
   const [treeMenu, setTreeMenu] = useState<ExplorerMenuState | null>(null)
+  const [tabMenu, setTabMenu] = useState<TabMenuState | null>(null)
   const [selectedDirectory, setSelectedDirectory] = useState('')
   const selectedDirectoryRef = useRef(selectedDirectory)
   selectedDirectoryRef.current = selectedDirectory
@@ -1177,18 +1183,24 @@ function IdeWorkspace({
     }
   }, [failNotice, pushNotice, t])
 
-  const performCloseTab = useCallback((path: string): void => {
+  const performCloseTabs = useCallback((paths: readonly string[]): void => {
+    if (paths.length === 0) return
+    const closing = new Set(paths)
     update(previous => {
-      const index = previous.tabs.indexOf(path)
-      const tabs = previous.tabs.filter(tab => tab !== path)
+      const tabs = previous.tabs.filter(tab => !closing.has(tab))
+      const active = nextActiveTab(previous.tabs, previous.active, closing)
       const files = { ...previous.files }
-      delete files[path]
-      let active = previous.active
-      if (active === path) active = index >= 0 ? tabs[Math.min(index, tabs.length - 1)] ?? null : null
+      for (const path of closing) delete files[path]
       return { ...previous, tabs, active, files }
     })
-    if (stateRef.current.active === path) setCursor(null)
+    const active = stateRef.current.active
+    if (active !== null && closing.has(active)) setCursor(null)
+    setReveal(previous => previous !== null && closing.has(previous.path) ? null : previous)
   }, [update])
+
+  const performCloseTab = useCallback((path: string): void => {
+    performCloseTabs([path])
+  }, [performCloseTabs])
 
   const closeTab = useCallback((path: string): void => {
     const buffer = stateRef.current.files[path]
@@ -1218,6 +1230,43 @@ function IdeWorkspace({
     }
     performCloseTab(path)
   }, [performCloseTab, saveFile, t])
+
+  const closeTabs = useCallback((paths: readonly string[]): void => {
+    const current = stateRef.current
+    const targets = paths.filter(path => current.tabs.includes(path))
+    if (targets.length === 0) return
+    const dirty = targets.filter(path => {
+      const buffer = current.files[path]
+      return buffer !== undefined && buffer.kind === 'text' && buffer.content !== buffer.saved
+    })
+    if (dirty.length === 0) {
+      performCloseTabs(targets)
+      return
+    }
+    setConfirmDialog({
+      title: t('unsavedChanges'),
+      message: t('unsavedClose'),
+      actions: [
+        {
+          label: t('dontSave'),
+          tone: 'danger',
+          run: () => { performCloseTabs(targets) },
+        },
+        {
+          label: t('saveAll'),
+          tone: 'primary',
+          run: async () => {
+            for (const path of dirty) {
+              const saved = await saveFile(path)
+              if (!saved) return false
+            }
+            performCloseTabs(targets)
+            return true
+          },
+        },
+      ],
+    })
+  }, [performCloseTabs, saveFile, t])
 
   const activateTab = useCallback((path: string): void => {
     setReveal(null)
@@ -1677,6 +1726,36 @@ function IdeWorkspace({
 
   const closeTreeMenu = useCallback((): void => { setTreeMenu(null) }, [])
 
+  const openTabMenu = useCallback((path: string, x: number, y: number): void => {
+    setTabMenu({ path, x, y, tabs: stateRef.current.tabs })
+  }, [])
+
+  const closeTabMenu = useCallback((): void => { setTabMenu(null) }, [])
+
+  const handleTabMenuCommand = useCallback((command: TabMenuCommand, path: string): void => {
+    const tabs = stateRef.current.tabs
+    if (command === 'close') {
+      closeTab(path)
+      return
+    }
+    if (command === 'copyPath') {
+      const root = stateRef.current.target?.root
+      if (root !== undefined) void copyText(workspacePath(root, path))
+      return
+    }
+    if (command === 'copyRelativePath') {
+      void copyText(path)
+      return
+    }
+    if (command === 'reveal') {
+      void revealEntry({ name: basename(path), path, kind: 'file' })
+      return
+    }
+    if (command === 'closeOthers' || command === 'closeLeft' || command === 'closeRight' || command === 'closeAll') {
+      closeTabs(tabCloseTargets(tabs, path, command))
+    }
+  }, [closeTab, closeTabs, copyText, revealEntry])
+
   const submitDraft = useCallback(async (): Promise<void> => {
     const current = draftRef.current
     if (current === null || current.busy === true) return
@@ -1782,10 +1861,59 @@ function IdeWorkspace({
 
   const openFileAt = useCallback(async (path: string, line: number, column: number): Promise<void> => {
     await loadFile(path)
-    if (stateRef.current.active !== path) return
     revealToken.current += 1
     setReveal({ path, line, column, token: revealToken.current })
   }, [loadFile])
+
+  const definitionFiles = useMemo<DefinitionFiles>(() => ({
+    listPaths: async () => {
+      const cached = quickCache.current
+      if (cached !== null && cached.sessionId === sessionId && Date.now() - cached.at < 30_000) return cached.paths
+      const result = await api.filesOf(sessionId, new AbortController().signal)
+      if (!result.ok) return []
+      quickCache.current = { sessionId, paths: result.value.paths, truncated: result.value.truncated, at: Date.now() }
+      return result.value.paths
+    },
+    readText: async path => {
+      const buffer = stateRef.current.files[path]
+      if (buffer !== undefined) return buffer.kind === 'text' ? buffer.content : null
+      const result = await api.read(sessionId, path, new AbortController().signal)
+      return result.ok && result.value.kind === 'text' ? normalizeLf(result.value.content) : null
+    },
+    searchSymbol: async name => {
+      const result = await api.search(sessionId, {
+        query: name, caseSensitive: true, wholeWord: true, limit: 500,
+      }, new AbortController().signal)
+      if (!result.ok) return []
+      return result.value.matches.map(match => ({
+        path: match.path, line: match.line, column: match.column, preview: match.preview,
+      }))
+    },
+  }), [api, sessionId])
+
+  const findDefinition = useCallback(
+    (fromPath: string, content: string, position: number) =>
+      resolveDefinitionAt({ path: fromPath, text: content, position }, definitionFiles),
+    [definitionFiles],
+  )
+
+  const goToDefinition = useCallback(async (fromPath: string, content: string, position: number): Promise<void> => {
+    const target = await findDefinition(fromPath, content, position)
+    if (target === null) {
+      pushNotice('definitionNotFound', t('definitionNotFound'))
+      return
+    }
+    await openFileAt(target.path, target.line, target.column)
+  }, [findDefinition, openFileAt, pushNotice, t])
+
+  const hoverDefinition = useCallback(async (
+    fromPath: string, content: string, position: number,
+  ): Promise<DefinitionHoverInfo | null> => {
+    const target = await findDefinition(fromPath, content, position)
+    if (target === null) return null
+    const text = target.path === fromPath ? content : await definitionFiles.readText(target.path)
+    return text === null ? null : definitionHoverInfo(text, target)
+  }, [definitionFiles, findDefinition])
 
   const quickResults = useMemo(() => {
     if (quick === null || quick.status !== 'ready') return []
@@ -2142,6 +2270,10 @@ function IdeWorkspace({
                       event.preventDefault()
                       closeTab(path)
                     }}
+                    onContextMenu={event => {
+                      event.preventDefault()
+                      openTabMenu(path, event.clientX, event.clientY)
+                    }}
                   >
                     <button
                       className="gps-ide-tabButton"
@@ -2252,6 +2384,8 @@ function IdeWorkspace({
                     onChange={content => { if (activePath !== null) updateContent(activePath, content) }}
                     onSave={() => { if (activePath !== null) void saveFile(activePath) }}
                     onCursor={setCursor}
+                    onDefinition={(fromPath, content, position) => { void goToDefinition(fromPath, content, position) }}
+                    onDefinitionHover={hoverDefinition}
                   />
                   {previewActive && activePath !== null && activePreviewKind !== null && (
                     <PreviewPane
@@ -2376,6 +2510,12 @@ function IdeWorkspace({
         onReveal={entry => { void revealEntry(entry) }}
         onRefresh={() => { void refreshAll() }}
         onCollapseAll={collapseAll}
+      />
+      <TabMenu
+        menu={tabMenu}
+        t={t}
+        onClose={closeTabMenu}
+        onCommand={handleTabMenuCommand}
       />
 
       {confirmDialog !== null && (

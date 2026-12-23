@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useRef, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { createPortal } from 'react-dom'
 import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
-import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language'
+import {
+  bracketMatching, foldEffect, foldGutter, foldKeymap, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting,
+  unfoldEffect,
+} from '@codemirror/language'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, Prec, StateEffect, StateField } from '@codemirror/state'
 import {
@@ -10,6 +14,10 @@ import {
 } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { languageForPath } from './language.ts'
+import {
+  definitionCandidates, definitionHoverInfo, definitionHoverInfoFromLines, definitionPointerAt, findDefinitionInText,
+  type DefinitionHoverInfo,
+} from './definition.ts'
 import { editorEnhancements } from './editor-enhancements.ts'
 import { subscribeIdeEditorContributions } from './editor-extension-api.ts'
 import { editorPluginExtensions } from './editor-plugin-host.ts'
@@ -130,6 +138,28 @@ const changedLinesField = StateField.define<DecorationSet>({
   provide: field => EditorView.decorations.from(field),
 })
 
+const setDefinitionHover = StateEffect.define<{ readonly from: number; readonly to: number } | null>()
+
+const definitionHoverField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    let next = value.map(transaction.changes)
+    for (const effect of transaction.effects) {
+      if (!effect.is(setDefinitionHover)) continue
+      if (effect.value === null) {
+        next = Decoration.none
+        continue
+      }
+      const { from, to } = effect.value
+      next = from >= 0 && from < to && to <= transaction.state.doc.length
+        ? Decoration.set([Decoration.mark({ class: 'gps-ide-definitionLink' }).range(from, to)])
+        : Decoration.none
+    }
+    return next
+  },
+  provide: field => EditorView.decorations.from(field),
+})
+
 const EMPTY_LINES: readonly number[] = []
 const idePluginCompartment = new Compartment()
 
@@ -156,10 +186,20 @@ export interface CodeEditorProps {
   readonly onChange: (value: string) => void
   readonly onSave: () => void
   readonly onCursor?: (cursor: { readonly line: number; readonly column: number }) => void
+  readonly onDefinition?: (path: string, content: string, position: number) => void
+  readonly onDefinitionHover?: (path: string, content: string, position: number) => Promise<DefinitionHoverInfo | null>
+}
+
+interface DefinitionCardView {
+  readonly info: DefinitionHoverInfo
+  readonly left: number
+  readonly top: number
+  readonly bottom: number
+  readonly above: boolean
 }
 
 export function CodeEditor({
-  path, value, openPaths, changedLines = EMPTY_LINES, reveal = null, onChange, onSave, onCursor,
+  path, value, openPaths, changedLines = EMPTY_LINES, reveal = null, onChange, onSave, onCursor, onDefinition, onDefinitionHover,
 }: CodeEditorProps): ReactElement {
   const host = useRef<HTMLDivElement | null>(null)
   const view = useRef<EditorView | null>(null)
@@ -170,10 +210,89 @@ export function CodeEditor({
   const change = useRef(onChange)
   const save = useRef(onSave)
   const cursor = useRef(onCursor)
+  const definition = useRef(onDefinition)
+  const requestDefinitionHover = useRef(onDefinitionHover)
+  const [definitionCard, setDefinitionCard] = useState<DefinitionCardView | null>(null)
+  const hoverSequence = useRef(0)
+  const hoverKey = useRef<string | null>(null)
+  const hoverMarked = useRef(false)
+  const definitionIndex = useRef(new Map<string, DefinitionHoverInfo | null>())
+  const definitionIndexGeneration = useRef(0)
+  const animateFoldMarkers = useRef(false)
+  const foldMarkerAnimationTimer = useRef<number | null>(null)
 
   useEffect(() => { change.current = onChange }, [onChange])
   useEffect(() => { save.current = onSave }, [onSave])
   useEffect(() => { cursor.current = onCursor }, [onCursor])
+  useEffect(() => { definition.current = onDefinition }, [onDefinition])
+  useEffect(() => { requestDefinitionHover.current = onDefinitionHover }, [onDefinitionHover])
+
+  const hideDefinitionHover = useCallback(() => {
+    hoverSequence.current += 1
+    hoverKey.current = null
+    setDefinitionCard(previous => previous === null ? previous : null)
+    if (!hoverMarked.current) return
+    hoverMarked.current = false
+    const editor = view.current
+    if (editor !== null) editor.dispatch({ effects: setDefinitionHover.of(null) })
+  }, [])
+
+  const presentDefinitionHover = useCallback((editor: EditorView, from: number, to: number, info: DefinitionHoverInfo): void => {
+    const start = editor.coordsAtPos(from)
+    const end = editor.coordsAtPos(to)
+    if (start === null || end === null) return
+    editor.dispatch({ effects: setDefinitionHover.of({ from, to }) })
+    hoverMarked.current = true
+    const width = Math.min(380, window.innerWidth - 16)
+    const left = Math.min(Math.max(8, Math.min(start.left, end.left)), Math.max(8, window.innerWidth - width - 8))
+    const top = Math.min(start.top, end.top)
+    const bottom = Math.max(start.bottom, end.bottom)
+    setDefinitionCard({ info, left, top, bottom, above: bottom + 170 > window.innerHeight })
+  }, [])
+
+  const createFoldMarker = useCallback((open: boolean): HTMLElement => {
+    const marker = document.createElement('span')
+    marker.className = `gps-ide-foldMarker ${open ? 'is-open' : 'is-closed'}${animateFoldMarkers.current ? ' is-animating' : ''}`
+    marker.title = open ? 'Fold line' : 'Unfold line'
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    icon.setAttribute('class', 'gps-ide-foldChevron')
+    icon.setAttribute('viewBox', '0 0 12 12')
+    icon.setAttribute('width', '12')
+    icon.setAttribute('height', '12')
+    icon.setAttribute('aria-hidden', 'true')
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    path.setAttribute('d', 'M4.25 2.75 7.5 6l-3.25 3.25')
+    path.setAttribute('fill', 'none')
+    path.setAttribute('stroke', 'currentColor')
+    path.setAttribute('stroke-width', '1.4')
+    path.setAttribute('stroke-linecap', 'round')
+    path.setAttribute('stroke-linejoin', 'round')
+    icon.append(path)
+    marker.append(icon)
+    return marker
+  }, [])
+
+  useEffect(() => {
+    const generation = ++definitionIndexGeneration.current
+    const cache = definitionIndex.current
+    cache.clear()
+    if (path === null) return
+    const content = value
+    const lines = content.split('\n')
+    const request = requestDefinitionHover.current
+    for (const candidate of definitionCandidates(content, path)) {
+      if (!candidate.imported && candidate.target !== null) {
+        cache.set(candidate.name, definitionHoverInfoFromLines(lines, candidate.target))
+        continue
+      }
+      if (request === undefined) continue
+      void request(path, content, candidate.position).then(info => {
+        if (generation === definitionIndexGeneration.current) cache.set(candidate.name, info)
+      }, () => {
+        if (generation === definitionIndexGeneration.current) cache.set(candidate.name, null)
+      })
+    }
+  }, [path, value])
 
   const buildState = useCallback((statePath: string | null, doc: string): EditorState => EditorState.create({
     doc,
@@ -182,7 +301,7 @@ export function CodeEditor({
       highlightActiveLineGutter(),
       highlightSpecialChars(),
       history(),
-      foldGutter(),
+      foldGutter({ markerDOM: createFoldMarker }),
       drawSelection(),
       dropCursor(),
       EditorState.allowMultipleSelections.of(true),
@@ -218,11 +337,85 @@ export function CodeEditor({
           emitted.current = next
           change.current(next)
         }
+        if (update.docChanged) window.setTimeout(hideDefinitionHover, 0)
         if (update.docChanged || update.selectionSet) {
           const head = update.state.selection.main.head
           const line = update.state.doc.lineAt(head)
           cursor.current?.({ line: line.number, column: head - line.from + 1 })
         }
+      }),
+      EditorState.transactionExtender.of(transaction => {
+        if (!transaction.effects.some(effect => effect.is(foldEffect) || effect.is(unfoldEffect))) return null
+        animateFoldMarkers.current = true
+        if (foldMarkerAnimationTimer.current !== null) window.clearTimeout(foldMarkerAnimationTimer.current)
+        foldMarkerAnimationTimer.current = window.setTimeout(() => {
+          foldMarkerAnimationTimer.current = null
+          animateFoldMarkers.current = false
+        }, 0)
+        return null
+      }),
+      statePath === null ? [] : EditorView.domEventHandlers({
+        mousedown(event, view) {
+          if (event.button !== 0 || event.altKey || !(event.metaKey || event.ctrlKey)) return false
+          const position = view.posAtCoords({ x: event.clientX, y: event.clientY })
+          if (position === null || definitionPointerAt(view.state.doc.toString(), position) === null) return false
+          event.preventDefault()
+          definition.current?.(statePath, view.state.doc.toString(), position)
+          return true
+        },
+        mousemove(event, view) {
+          const position = view.posAtCoords({ x: event.clientX, y: event.clientY })
+          if (position === null) {
+            hideDefinitionHover()
+            return false
+          }
+          const line = view.state.doc.lineAt(position)
+          const pointer = definitionPointerAt(line.text, position - line.from)
+          if (pointer === null) {
+            hideDefinitionHover()
+            return false
+          }
+          const from = line.from + pointer.from
+          const to = line.from + pointer.to
+          const key = `${from}:${to}`
+          if (hoverKey.current === key) return false
+          hideDefinitionHover()
+          hoverKey.current = key
+          const sequence = ++hoverSequence.current
+          const indexKey = pointer.kind === 'identifier' && pointer.qualifier === null ? pointer.name : null
+          if (indexKey !== null && definitionIndex.current.has(indexKey)) {
+            const info = definitionIndex.current.get(indexKey)
+            if (info !== null && info !== undefined) presentDefinitionHover(view, from, to, info)
+            return false
+          }
+          if (indexKey !== null) {
+            const content = view.state.doc.toString()
+            const local = findDefinitionInText(content, indexKey, statePath)
+            if (local !== null) {
+              const info = definitionHoverInfo(content, local)
+              definitionIndex.current.set(indexKey, info)
+              presentDefinitionHover(view, from, to, info)
+              return false
+            }
+          }
+          const request = requestDefinitionHover.current
+          if (request === undefined) return false
+          const generation = definitionIndexGeneration.current
+          void request(statePath, view.state.doc.toString(), position).then(info => {
+            if (info === null) {
+              if (generation === definitionIndexGeneration.current && indexKey !== null) definitionIndex.current.set(indexKey, null)
+              return
+            }
+            if (generation === definitionIndexGeneration.current && indexKey !== null) definitionIndex.current.set(indexKey, info)
+            if (sequence !== hoverSequence.current) return
+            presentDefinitionHover(view, from, to, info)
+          }, () => {})
+          return false
+        },
+        mouseleave() {
+          hideDefinitionHover()
+          return false
+        },
       }),
       EditorView.contentAttributes.of({
         spellcheck: 'false',
@@ -234,9 +427,10 @@ export function CodeEditor({
       statePath === null ? [] : languageForPath(statePath),
       editorEnhancements(statePath),
       idePluginCompartment.of(editorPluginExtensions(statePath)),
+      definitionHoverField,
       ideEditorTheme,
     ],
-  }), [])
+  }), [createFoldMarker, hideDefinitionHover, presentDefinitionHover])
 
   const reportCursor = useCallback((editor: EditorView): void => {
     const head = editor.state.selection.main.head
@@ -254,13 +448,29 @@ export function CodeEditor({
     if (path !== null) states.current.set(path, initial)
     emitted.current = value
     reportCursor(editor)
+    const hideOnScroll = (): void => { hideDefinitionHover() }
+    editor.scrollDOM.addEventListener('scroll', hideOnScroll, { passive: true })
+    window.addEventListener('blur', hideOnScroll)
     return () => {
+      editor.scrollDOM.removeEventListener('scroll', hideOnScroll)
+      window.removeEventListener('blur', hideOnScroll)
       view.current = null
       activePath.current = null
       states.current.clear()
       editor.destroy()
     }
-  }, [buildState, reportCursor])
+  }, [buildState, hideDefinitionHover, reportCursor])
+
+  useEffect(() => () => {
+    hoverSequence.current += 1
+    definitionIndexGeneration.current += 1
+    definitionIndex.current.clear()
+    animateFoldMarkers.current = false
+    if (foldMarkerAnimationTimer.current !== null) {
+      window.clearTimeout(foldMarkerAnimationTimer.current)
+      foldMarkerAnimationTimer.current = null
+    }
+  }, [])
 
   useEffect(() => {
     const editor = view.current
@@ -293,6 +503,12 @@ export function CodeEditor({
       }
       return
     }
+    hideDefinitionHover()
+    animateFoldMarkers.current = false
+    if (foldMarkerAnimationTimer.current !== null) {
+      window.clearTimeout(foldMarkerAnimationTimer.current)
+      foldMarkerAnimationTimer.current = null
+    }
     if (previousPath !== null) states.current.set(previousPath, editor.state)
     let next = path === null ? undefined : states.current.get(path)
     if (next === undefined || (path !== null && next.doc.toString() !== value)) {
@@ -303,7 +519,7 @@ export function CodeEditor({
     activePath.current = path
     emitted.current = value
     if (path !== null) reportCursor(editor)
-  }, [buildState, path, reportCursor, value])
+  }, [buildState, hideDefinitionHover, path, reportCursor, value])
 
   useEffect(() => {
     const editor = view.current
@@ -330,5 +546,28 @@ export function CodeEditor({
     }
   }, [openPaths, path])
 
-  return <div ref={host} className="gps-ide-editorHost" />
+  return (
+    <>
+      <div ref={host} className="gps-ide-editorHost" />
+      {definitionCard !== null ? createPortal(
+        <div
+          className={`gps-ide-definitionCard${definitionCard.above ? ' is-above' : ''}`}
+          role="tooltip"
+          style={{
+            left: definitionCard.left,
+            top: definitionCard.above ? definitionCard.top : definitionCard.bottom + 8,
+          }}
+        >
+          <div className="gps-ide-definitionCardSignature">{definitionCard.info.signature}</div>
+          {definitionCard.info.documentation !== null ? (
+            <div className="gps-ide-definitionCardDoc">{definitionCard.info.documentation}</div>
+          ) : null}
+          <div className="gps-ide-definitionCardPath">
+            {`${definitionCard.info.target.path}:${definitionCard.info.target.line}`}
+          </div>
+        </div>,
+        document.body,
+      ) : null}
+    </>
+  )
 }

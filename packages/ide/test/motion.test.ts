@@ -17,6 +17,13 @@ describe('IDE motion timings', () => {
     expect(codeEditor).not.toContain('{ opacity: 0.55')
   })
 
+  test('limits fold motion to the gutter chevron instead of animating code lines', () => {
+    expect(codeEditor).toContain('foldGutter({ markerDOM: createFoldMarker })')
+    expect(codeEditor).toContain('gps-ide-foldChevron')
+    expect(codeEditor).not.toContain('gps-ide-foldCollapse')
+    expect(codeEditor).not.toContain('gps-ide-foldReveal')
+  })
+
   test('reports no reduced-motion preference without a browser window', () => {
     expect(prefersReducedMotion()).toBe(false)
   })

@@ -1316,6 +1316,62 @@ body[data-ds-dark-theme] .gps-ide {
   overflow: hidden;
 }
 
+.gps-ide .gps-ide-definitionLink {
+  cursor: pointer;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4b7ddd) 80%, transparent);
+}
+
+.gps-ide-definitionCard {
+  position: fixed;
+  z-index: 10000;
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 16px));
+  max-height: min(340px, calc(100vh - 24px));
+  overflow: hidden;
+  padding: 10px 12px 9px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%), 0 2px 8px rgb(0 0 0 / 10%);
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 11.5px;
+  line-height: 1.55;
+  pointer-events: none;
+}
+
+.gps-ide-definitionCard.is-above {
+  transform: translateY(calc(-100% - 8px));
+}
+
+.gps-ide-definitionCardSignature {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.gps-ide-definitionCardDoc {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--dsw-font-family, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-size: 11.5px;
+}
+
+.gps-ide-definitionCardPath {
+  margin-top: 6px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gps-ide-codeWindow.is-preview .gps-ide-editorHost {
   display: none;
 }
@@ -1745,6 +1801,11 @@ body[data-ds-dark-theme] .gps-ide {
   color: var(--dsw-alias-label-primary);
 }
 
+.gps-ide-explorerMenuItem:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .gps-ide-explorerMenuItem.is-danger {
   color: var(--dsw-alias-state-error-primary, #c35b5b);
 }
@@ -2021,6 +2082,61 @@ body[data-ds-dark-theme] .gps-ide {
 .gps-ide-codeWindow .cm-line.gps-ide-externalChange {
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4b7ddd) 12%, transparent);
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--dsw-alias-state-business-primary, #4b7ddd) 58%, transparent);
+}
+
+@keyframes gps-ide-fold-chevron-open {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(90deg);
+  }
+}
+
+@keyframes gps-ide-fold-chevron-close {
+  from {
+    transform: rotate(90deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.gps-ide .cm-foldGutter .cm-gutterElement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gps-ide-foldMarker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+
+.gps-ide-foldChevron {
+  display: block;
+  width: 12px;
+  height: 12px;
+  overflow: visible;
+  transform-box: view-box;
+  transform-origin: center;
+  transform: rotate(0deg);
+}
+
+.gps-ide-foldMarker.is-open .gps-ide-foldChevron {
+  transform: rotate(90deg);
+}
+
+.gps-ide-foldMarker.is-animating.is-closed .gps-ide-foldChevron {
+  animation: gps-ide-fold-chevron-close 140ms ease-out;
+}
+
+.gps-ide-foldMarker.is-animating.is-open .gps-ide-foldChevron {
+  animation: gps-ide-fold-chevron-open 160ms cubic-bezier(0.2, 0.75, 0.3, 1);
 }
 
 .gps-ide-codeWindow.is-focus .cm-line {
@@ -3007,5 +3123,9 @@ body.gps-ide-panelResizing * {
 
   .gps-ide-panelResizer::after {
     transition: none;
+  }
+
+  .gps-ide-foldMarker.is-animating .gps-ide-foldChevron {
+    animation: none;
   }
 }
