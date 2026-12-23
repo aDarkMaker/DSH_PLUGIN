@@ -5,16 +5,23 @@ import {
   captureViewportImage, withTimeout, type CaptureViewport,
 } from './capture.ts'
 import {
-  clampRect, markBounds, noteAnchor, noteBounds, padRect, rectFromPoints, unionRects, arrowHead,
+  clampRect, markBounds, noteAnchor, noteBounds, padRect, rectFromPoints, unionRects,
 } from './geometry.ts'
 import { designProbeSource, PROBE_GLOBAL } from './guest.ts'
 import type { Translate } from './locales.ts'
-import { DEVICE_PRESETS, type DeviceViewport } from './devices.ts'
+import type { DeviceViewport } from './devices.ts'
 import { buildDesignPrompt, elementLabel } from './prompt.ts'
 import {
-  CSS_EDITABLE_PROPERTIES, type ChatAction, type ChatImage, type DesignNote, type ElementInfo, type Mark, type PageInfo, type Point, type Rect,
+  CSS_EDITABLE_PROPERTIES, type ChatAction, type ChatImage, type ElementInfo, type Mark, type PageInfo, type Point, type Rect,
 } from './protocol.ts'
-import cssText from './styles.css'
+import {
+  COLOR_INK, TOOL_LABEL_KEYS, type InlineEdit, type Notice, type OverlayState, type Snapshot,
+  type SpeechRecognitionLike, type StoredNote, type Tool, type DragState,
+} from './design-surface-types.ts'
+import {
+  ModeGlyph, drawMarkPath, isTextEntry, loadImage, messageOf, noteHasContent, renderMarkElement, shapeEndpoints, targetSummary,
+} from './design-surface-helpers.tsx'
+import { DeviceToolbar } from './DeviceToolbar.tsx'
 import html2canvasSource from './vendor/html2canvas.min.js.txt'
 
 export interface WebviewElement extends HTMLElement {
@@ -29,240 +36,6 @@ export interface WebviewElement extends HTMLElement {
   reload(): void
   executeJavaScript(code: string, userGesture?: boolean): Promise<unknown>
   capturePage(rect?: { x: number; y: number; width: number; height: number }): Promise<{ toDataURL(): string; getSize(): { width: number; height: number } }>
-}
-
-interface Snapshot {
-  readonly dataUrl: string
-  readonly source: 'native' | 'dom'
-  readonly image: HTMLImageElement
-  readonly width: number
-  readonly height: number
-  readonly page: PageInfo
-}
-
-interface StoredNote extends DesignNote {
-  readonly image?: ChatImage
-}
-
-type Tool = 'select' | 'draw' | 'rectangle' | 'ellipse' | 'arrow'
-type DragKind = 'click' | 'draw' | 'rectangle' | 'ellipse' | 'arrow'
-
-interface DragState {
-  readonly kind: DragKind
-  readonly start: Point
-  readonly current: Point
-  readonly points: readonly Point[]
-  readonly moved: boolean
-  readonly pointerId: number
-  readonly lockAxis: boolean
-  readonly fromCenter: boolean
-}
-
-interface InlineEdit {
-  readonly ref: string
-  readonly rect: Rect
-  readonly original: string
-  readonly value: string
-  readonly targetLabel: string
-  readonly fontSize?: string
-}
-
-interface Notice {
-  readonly level: 'info' | 'error'
-  readonly text: string
-}
-
-interface OverlayState {
-  readonly active: boolean
-  readonly hover: ElementInfo | null
-  readonly selected: readonly ElementInfo[]
-  readonly area: Rect | null
-  readonly marks: readonly Mark[]
-  readonly pins: readonly { readonly point: Point; readonly index: number }[]
-  readonly drag: DragState | null
-  readonly inlineEdit: InlineEdit | null
-}
-
-interface SpeechRecognitionResultLike {
-  readonly isFinal: boolean
-  readonly 0?: { readonly transcript?: string }
-}
-
-interface SpeechRecognitionEventLike {
-  readonly resultIndex: number
-  readonly results: { readonly length: number; readonly [index: number]: SpeechRecognitionResultLike | undefined }
-}
-
-interface SpeechRecognitionLike {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null
-  onerror: ((event: { readonly error?: string }) => void) | null
-  onend: (() => void) | null
-  start(): void
-  stop(): void
-}
-
-const COLOR_INK = '#e5484d'
-
-const TOOL_LABEL_KEYS = {
-  select: 'tool.select',
-  draw: 'tool.draw',
-  rectangle: 'tool.rect',
-  ellipse: 'tool.ellipse',
-  arrow: 'tool.arrow',
-} as const
-
-type GlyphName = 'back' | 'forward' | 'reload' | 'select' | 'draw' | 'rectangle' | 'ellipse' | 'arrow' | 'close' | 'mic' | 'check' | 'device' | 'rotate' | 'annotate'
-
-function ModeGlyph({ name }: { name: GlyphName }): ReactNode {
-  const base = { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', className: 'dm-icon', 'aria-hidden': true } as const
-  const line = { stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-  switch (name) {
-    case 'back':
-      return <svg {...base}><path {...line} d="M10 3.25 5.25 8 10 12.75" /></svg>
-    case 'forward':
-      return <svg {...base}><path {...line} d="M6 3.25 10.75 8 6 12.75" /></svg>
-    case 'reload':
-      return <svg {...base}><path {...line} d="M12.8 8a4.8 4.8 0 1 1-1.35-3.3" /><path {...line} d="M12.8 2.2v3.1h-3.1" /></svg>
-    case 'select':
-      return <svg {...base}><path {...line} d="M3.2 2.3 13 7.1l-4.2 1.2-1.2 4.1L3.2 2.3Z" /></svg>
-    case 'draw':
-      return <svg {...base}><path {...line} d="m2.8 13.2.7-2.8L11 2.9l2.1 2.1-7.5 7.5-2.8.7Z" /><path {...line} d="m10.3 3.6 2.1 2.1" /></svg>
-    case 'rectangle':
-      return <svg {...base}><rect {...line} x="2.6" y="3.3" width="10.8" height="9.4" rx="1.2" /></svg>
-    case 'ellipse':
-      return <svg {...base}><ellipse {...line} cx="8" cy="8" rx="5.4" ry="4.2" /></svg>
-    case 'arrow':
-      return <svg {...base}><path {...line} d="M3.2 12.8 12.8 3.2M6.4 3.2h6.4v6.4" /></svg>
-    case 'close':
-      return <svg {...base}><path {...line} d="m4 4 8 8M12 4l-8 8" /></svg>
-    case 'check':
-      return <svg {...base}><path {...line} d="m3.2 8.4 3.1 3.1 6.5-7.2" /></svg>
-    case 'annotate':
-      return <svg {...base}><rect {...line} x="2.2" y="2.4" width="11.6" height="9.6" rx="2" /><path {...line} d="M2.5 5.4h11" /><path d="m7.5 6.7 4.2 2-1.8.5-.6 1.9-1.8-4.4Z" fill="currentColor" /></svg>
-    case 'device':
-      return <svg {...base}><rect {...line} x="4.2" y="1.8" width="7.6" height="12.4" rx="1.7" /><path {...line} d="M7.1 12h1.8" /></svg>
-    case 'rotate':
-      return <svg {...base}><path {...line} d="M12.4 5.4A4.8 4.8 0 1 0 12.6 9.8" /><path {...line} d="M12.6 1.9v3.5H9.1" /></svg>
-    case 'mic':
-      return <svg {...base}><rect {...line} x="5.8" y="2.2" width="4.4" height="7" rx="2.2" /><path {...line} d="M3.6 7.3a4.4 4.4 0 0 0 8.8 0M8 11.7v2.1" /></svg>
-  }
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
-
-function loadImage(dataUrl: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('snapshot image could not be decoded'))
-    image.src = dataUrl
-  })
-}
-
-function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true
-  if (target.isContentEditable) return true
-  return false
-}
-
-function isAbortError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'ERR_ABORTED'
-}
-
-function noteHasContent(note: DesignNote): boolean {
-  return note.text.trim() !== '' || note.cssEdits.length > 0 || note.textEdits.length > 0 || note.marks.length > 0
-}
-
-function targetSummary(note: DesignNote): string {
-  if (note.targets.length > 0) {
-    return note.targets.map(target => `<${elementLabel(target)}>`).join('  ')
-  }
-  if (note.area !== undefined) return `area ${Math.round(note.area.width)} × ${Math.round(note.area.height)}`
-  if (note.marks.length > 0) return 'markup'
-  return ''
-}
-
-function shapeEndpoints(drag: { start: Point; current: Point; lockAxis: boolean; fromCenter: boolean; kind: DragKind }): { from: Point; to: Point } {
-  let end = drag.current
-  if (drag.lockAxis) {
-    const width = Math.abs(end.x - drag.start.x)
-    const height = Math.abs(end.y - drag.start.y)
-    end = width >= height ? { x: end.x, y: drag.start.y } : { x: drag.start.x, y: end.y }
-  }
-  if (drag.fromCenter && (drag.kind === 'rectangle' || drag.kind === 'ellipse')) {
-    const rx = Math.abs(end.x - drag.start.x)
-    const ry = Math.abs(end.y - drag.start.y)
-    return { from: { x: drag.start.x - rx, y: drag.start.y - ry }, to: { x: drag.start.x + rx, y: drag.start.y + ry } }
-  }
-  return { from: drag.start, to: end }
-}
-
-function drawMarkPath(context: CanvasRenderingContext2D, mark: Mark): void {
-  context.beginPath()
-  if (mark.kind === 'draw') {
-    const first = mark.points[0]
-    if (first === undefined) return
-    context.moveTo(first.x, first.y)
-    for (let index = 1; index < mark.points.length; index += 1) {
-      const point = mark.points[index]!
-      context.lineTo(point.x, point.y)
-    }
-    context.stroke()
-    return
-  }
-  if (mark.shape === 'arrow') {
-    context.moveTo(mark.from.x, mark.from.y)
-    context.lineTo(mark.to.x, mark.to.y)
-    context.stroke()
-    const head = arrowHead(mark.from, mark.to)
-    context.beginPath()
-    context.moveTo(head[0]!.x, head[0]!.y)
-    context.lineTo(head[1]!.x, head[1]!.y)
-    context.lineTo(head[2]!.x, head[2]!.y)
-    context.stroke()
-    return
-  }
-  const rect = rectFromPoints(mark.from, mark.to)
-  if (mark.shape === 'rectangle') {
-    context.rect(rect.x, rect.y, rect.width, rect.height)
-    context.stroke()
-    return
-  }
-  context.ellipse(rect.x + rect.width / 2, rect.y + rect.height / 2, Math.max(0.5, rect.width / 2), Math.max(0.5, rect.height / 2), 0, 0, Math.PI * 2)
-  context.stroke()
-}
-
-function renderMarkElement(mark: Mark, key: string): ReactNode {
-  if (mark.kind === 'draw') {
-    const first = mark.points[0]
-    if (first === undefined) return null
-    const path = [`M ${first.x} ${first.y}`, ...mark.points.slice(1).map(point => `L ${point.x} ${point.y}`)].join(' ')
-    return <path key={key} className="dm-mark" d={path} />
-  }
-  if (mark.shape === 'arrow') {
-    const head = arrowHead(mark.from, mark.to)
-    return (
-      <g key={key} className="dm-mark">
-        <line x1={mark.from.x} y1={mark.from.y} x2={mark.to.x} y2={mark.to.y} />
-        <path d={`M ${head[0]!.x} ${head[0]!.y} L ${head[1]!.x} ${head[1]!.y} L ${head[2]!.x} ${head[2]!.y}`} />
-      </g>
-    )
-  }
-  const rect = rectFromPoints(mark.from, mark.to)
-  if (mark.shape === 'rectangle') {
-    return <rect key={key} className="dm-mark" x={rect.x} y={rect.y} width={rect.width} height={rect.height} />
-  }
-  return (
-    <ellipse key={key} className="dm-mark" cx={rect.x + rect.width / 2} cy={rect.y + rect.height / 2}
-      rx={Math.max(0.5, rect.width / 2)} ry={Math.max(0.5, rect.height / 2)} />
-  )
 }
 
 export interface DesignSurfaceProps {
@@ -605,17 +378,6 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
     }
   }
 
-  function openNewNote(factory: () => StoredNote): void {
-    const current = noteRef.current
-    if (current !== null && noteHasContent(current)) pushPending(current)
-    const next = factory()
-    noteRef.current = next
-    setNote(next)
-    setHover(null)
-    setShowCss(false)
-    setInlineEdit(null)
-  }
-
   function closeActiveNote(): void {
     const current = noteRef.current
     if (current !== null && noteHasContent(current)) pushPending(current)
@@ -723,11 +485,6 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
       return
     }
     await addTarget(info, shiftKey)
-  }
-
-  async function createAreaNote(rect: Rect): Promise<void> {
-    const elements = await guestCall<ElementInfo[]>('area', rect.x, rect.y, rect.width, rect.height)
-    openNewNote(() => newNote({ area: rect, areaElements: elements ?? [] }))
   }
 
   function addMark(mark: Mark): void {
@@ -1360,91 +1117,6 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
             <button type="button" className="dm-btn" onClick={clearPending}>{t('action.clearAll')}</button>
           </div>
         </>
-      ) : null}
-    </div>
-  )
-}
-
-
-function DeviceToolbar({
-  t, device, viewport, disabled, onChange,
-}: {
-  readonly t: Translate
-  readonly device: DeviceViewport | null
-  readonly viewport: { readonly width: number; readonly height: number }
-  readonly disabled: boolean
-  readonly onChange: (next: DeviceViewport | null) => void
-}): ReactNode {
-  const [open, setOpen] = useState(false)
-  const [widthDraft, setWidthDraft] = useState(device === null ? '' : String(device.width))
-  const [heightDraft, setHeightDraft] = useState(device === null ? '' : String(device.height))
-
-  useEffect(() => {
-    setWidthDraft(device === null ? '' : String(device.width))
-    setHeightDraft(device === null ? '' : String(device.height))
-  }, [device?.width, device?.height])
-
-  useEffect(() => {
-    if (disabled) setOpen(false)
-  }, [disabled])
-
-  const applyDraft = (): void => {
-    const width = Number(widthDraft)
-    const height = Number(heightDraft)
-    if (Number.isFinite(width) && Number.isFinite(height) && width >= 120 && height >= 120 && width <= 4000 && height <= 4000) {
-      onChange({ width: Math.round(width), height: Math.round(height) })
-      setOpen(false)
-    } else {
-      setWidthDraft(device === null ? '' : String(device.width))
-      setHeightDraft(device === null ? '' : String(device.height))
-    }
-  }
-
-  const rotate = (): void => {
-    if (device === null) return
-    onChange({ width: device.height, height: device.width })
-    setOpen(false)
-  }
-
-  const select = (next: DeviceViewport | null): void => {
-    onChange(next)
-    setOpen(false)
-  }
-
-  return (
-    <div className="dm-device">
-      <button type="button" className="dm-btn dm-iconBtn dm-deviceToggle" disabled={disabled} aria-expanded={open}
-        aria-label={device === null ? t('device.button') : `${t('device.button')} ${device.width}×${device.height}`}
-        title={device === null ? t('device.button') : `${device.width} × ${device.height}`}
-        onClick={() => { setOpen(value => !value) }}>
-        <ModeGlyph name="device" />
-      </button>
-      {open ? (
-        <div className="dm-devicePanel" role="group" aria-label={t('device.label')}>
-          <button type="button" className="dm-deviceRow" aria-pressed={device === null} onClick={() => { select(null) }}>
-            <span>{t('device.responsive')}</span>
-            <span className="dm-deviceDims">{Math.round(viewport.width)}×{Math.round(viewport.height)}</span>
-          </button>
-          {DEVICE_PRESETS.map(preset => (
-            <button key={preset.id} type="button" className="dm-deviceRow"
-              aria-pressed={device !== null && device.width === preset.width && device.height === preset.height}
-              onClick={() => { select({ width: preset.width, height: preset.height }) }}>
-              <span>{preset.label}</span>
-              <span className="dm-deviceDims">{preset.width}×{preset.height}</span>
-            </button>
-          ))}
-          <div className="dm-deviceCustom">
-            <input type="number" inputMode="numeric" className="dm-deviceInput" aria-label={t('device.width')}
-              value={widthDraft} onChange={event => { setWidthDraft(event.currentTarget.value) }}
-              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyDraft() } }} />
-            <span className="dm-deviceTimes">×</span>
-            <input type="number" inputMode="numeric" className="dm-deviceInput" aria-label={t('device.height')}
-              value={heightDraft} onChange={event => { setHeightDraft(event.currentTarget.value) }}
-              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); applyDraft() } }} />
-            <button type="button" className="dm-btn dm-iconBtn" aria-label={t('device.apply')} title={t('device.apply')} onClick={applyDraft}><ModeGlyph name="check" /></button>
-            <button type="button" className="dm-btn dm-iconBtn" aria-label={t('device.rotate')} title={t('device.rotate')} disabled={device === null} onClick={rotate}><ModeGlyph name="rotate" /></button>
-          </div>
-        </div>
       ) : null}
     </div>
   )
