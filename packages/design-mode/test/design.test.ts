@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { DesignChatMailbox } from '../src/client/chat.ts'
+import {
+  captureViewportImage, nativeCaptureMatchesViewport, nativeCaptureRect,
+} from '../src/client/capture.ts'
 import { arrowHead, clampRect, markBounds, noteAnchor, noteBounds, padRect, rectFromPoints, unionRects } from '../src/client/geometry.ts'
 import { buildDesignPrompt, elementLabel } from '../src/client/prompt.ts'
 import type { DesignNote, ElementInfo, PageInfo } from '../src/client/protocol.ts'
@@ -159,5 +162,56 @@ describe('design address parsing', () => {
     expect(normalizeUrl('file:///tmp/a.html', 'http://127.0.0.1:63461')).toBeNull()
     expect(normalizeUrl('https://u:p@example.com', 'http://127.0.0.1:63461')).toBeNull()
     expect(normalizeUrl('http://127.0.0.1:63461/', 'http://127.0.0.1:63461')).toBeNull()
+  })
+})
+
+describe('design screenshot capture', () => {
+  const viewport = { width: 393, height: 852, dpr: 2 }
+  const nativeUrl = `data:image/png;base64,${'A'.repeat(120)}`
+
+  test('captures the visible webview viewport before using the DOM renderer', async () => {
+    const rects: unknown[] = []
+    let domCalls = 0
+    const result = await captureViewportImage({
+      viewport,
+      captureNative: async rect => {
+        rects.push(rect)
+        return {
+          getSize: () => ({ width: 786, height: 1704 }),
+          toDataURL: () => nativeUrl,
+        }
+      },
+      captureDom: async () => {
+        domCalls += 1
+        return 'data:image/png;base64,dom'
+      },
+    })
+    expect(rects).toEqual([{ x: 0, y: 0, width: 393, height: 852 }])
+    expect(result).toEqual({ dataUrl: nativeUrl, source: 'native' })
+    expect(domCalls).toBe(0)
+  })
+
+  test('rejects partial native captures and falls back instead of showing the wrong region', async () => {
+    const partial = { getSize: () => ({ width: 786, height: 1104 }), toDataURL: () => nativeUrl }
+    expect(nativeCaptureMatchesViewport(partial, viewport)).toBe(false)
+    expect(nativeCaptureMatchesViewport({ getSize: () => ({ width: 786, height: 1704 }), toDataURL: () => nativeUrl }, viewport)).toBe(true)
+    expect(nativeCaptureRect({ width: 393.4, height: 852.2 })).toEqual({ x: 0, y: 0, width: 393, height: 852 })
+
+    const result = await captureViewportImage({
+      viewport,
+      captureNative: async () => partial,
+      captureDom: async () => 'data:image/png;base64,dom',
+    })
+    expect(result).toEqual({ dataUrl: 'data:image/png;base64,dom', source: 'dom' })
+  })
+
+  test('times out a stalled native capture and still returns the DOM fallback', async () => {
+    const result = await captureViewportImage({
+      viewport,
+      timeoutMs: 5,
+      captureNative: () => new Promise(() => {}),
+      captureDom: async () => 'data:image/png;base64,dom',
+    })
+    expect(result.source).toBe('dom')
   })
 })

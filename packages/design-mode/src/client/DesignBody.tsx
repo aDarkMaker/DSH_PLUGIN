@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboa
 import { createPortal } from 'react-dom'
 import { designChatMailbox, nextId } from './chat.ts'
 import {
+  captureViewportImage, withTimeout, type CaptureViewport,
+} from './capture.ts'
+import {
   clampRect, markBounds, noteAnchor, noteBounds, padRect, rectFromPoints, unionRects, arrowHead,
 } from './geometry.ts'
 import { designProbeSource, PROBE_GLOBAL } from './guest.ts'
@@ -30,6 +33,7 @@ export interface WebviewElement extends HTMLElement {
 
 interface Snapshot {
   readonly dataUrl: string
+  readonly source: 'native' | 'dom'
   readonly image: HTMLImageElement
   readonly width: number
   readonly height: number
@@ -158,13 +162,6 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement> {
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error('snapshot image could not be decoded'))
     image.src = dataUrl
-  })
-}
-
-function withTimeout<T>(promise: Promise<T>, milliseconds: number, label: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timer = setTimeout(() => { reject(new Error(label + ' timed out')) }, milliseconds)
-    promise.then(value => { clearTimeout(timer); resolve(value) }, error => { clearTimeout(timer); reject(error) })
   })
 }
 
@@ -445,34 +442,33 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
     const element = webviewRef.current
     const stage = stageRef.current
     if (element === null || !readyRef.current || stage === null) return null
-    let screenshotError = ''
     try {
-      let dataUrl = ''
-      try {
-        const loaded = await element.executeJavaScript('typeof window.html2canvas === "function"', true)
-        if (loaded !== true) await element.executeJavaScript(html2canvasSource, true)
-        const result = await withTimeout(
-          guestCall<{ ok: boolean; dataUrl?: string; error?: string }>('captureViewport'), 15000, 'page screenshot',
-        )
-        if (result !== null && result.ok && typeof result.dataUrl === 'string' && result.dataUrl !== '') {
-          dataUrl = result.dataUrl
-        } else {
-          screenshotError = result?.error ?? 'page screenshot failed'
-        }
-      } catch (error) {
-        screenshotError = messageOf(error)
+      const viewport = await guestCall<CaptureViewport>('viewport') ?? {
+        width: stage.clientWidth,
+        height: stage.clientHeight,
+        dpr: window.devicePixelRatio,
       }
-      if (dataUrl === '') {
-        // Electron 44's webview.capturePage can hang on a tall guest; html2canvas is the reliable path.
-        const native = await withTimeout(element.capturePage(), 2500, 'webview screenshot')
-        dataUrl = native.toDataURL()
-      }
-      const image = await loadImage(dataUrl)
-      const viewport = await guestCall<{ width: number; height: number; dpr: number }>('viewport')
+      const captured = await captureViewportImage({
+        viewport,
+        captureNative: rect => element.capturePage(rect),
+        captureDom: async () => {
+          const loaded = await element.executeJavaScript('typeof window.html2canvas === "function"', true)
+          if (loaded !== true) await element.executeJavaScript(html2canvasSource, true)
+          const result = await withTimeout(
+            guestCall<{ ok: boolean; dataUrl?: string; error?: string }>('captureViewport'), 15000, 'page screenshot',
+          )
+          if (result !== null && result.ok && typeof result.dataUrl === 'string' && result.dataUrl !== '') {
+            return result.dataUrl
+          }
+          throw new Error(result?.error ?? 'page screenshot failed')
+        },
+      })
+      const image = await loadImage(captured.dataUrl)
       const width = stage.clientWidth
       const height = stage.clientHeight
       const shot: Snapshot = {
-        dataUrl,
+        dataUrl: captured.dataUrl,
+        source: captured.source,
         image,
         width,
         height,
@@ -486,8 +482,7 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
       setSnapshot(shot)
       return shot
     } catch (error) {
-      const detail = screenshotError === '' ? messageOf(error) : `${messageOf(error)} (${screenshotError})`
-      setNotice({ level: 'error', text: t('snapshot.failed', { message: detail }) })
+      setNotice({ level: 'error', text: t('snapshot.failed', { message: messageOf(error) }) })
       return null
     }
   }
@@ -641,8 +636,7 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
       setNotice({ level: 'info', text: t('env.waiting') })
       return
     }
-    const shot = await captureSnapshot()
-    if (shot === null) return
+    await captureSnapshot()
     setDesign(true)
     setTool('select')
     setNote(null)
@@ -1184,9 +1178,11 @@ export function DesignSurface({ sessionId, t, webview, url, title, viewport, dev
         </div>,
         toolbar,
       ) : null}
-      {design && snapshot !== null ? (
+      {design ? (
         <>
-<img className="dm-freeze" src={snapshot.dataUrl} alt="" draggable={false} />
+          {snapshot?.source === 'native' && (
+            <img className="dm-freeze" src={snapshot.dataUrl} alt="" draggable={false} />
+          )}
             <div
               className="dm-overlay"
               ref={overlayRef}
