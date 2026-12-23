@@ -63,6 +63,13 @@ function windowExpression(url: string, sessionId: string, mainPid: number): stri
           return true
         })
       }
+      if (globalThis.__dshIdeFullscreenIpc !== true && electron.ipcMain !== undefined) {
+        globalThis.__dshIdeFullscreenIpc = true
+        electron.ipcMain.handle('gps-ide:is-fullscreen', event => {
+          const owner = electron.BrowserWindow.fromWebContents(event.sender)
+          return owner?.isFullScreen?.() === true
+        })
+      }
       const windows = (globalThis.__dshIdeWindows ??= new Map())
       const previous = windows.get(request.sessionId)
       if (previous !== undefined && !previous.isDestroyed()) {
@@ -116,6 +123,12 @@ function windowExpression(url: string, sessionId: string, mainPid: number): stri
         },
       })
       windows.set(request.sessionId, window)
+      window.on('enter-full-screen', () => {
+        if (!window.isDestroyed()) window.webContents.send('gps-ide:fullscreen-changed', true)
+      })
+      window.on('leave-full-screen', () => {
+        if (!window.isDestroyed()) window.webContents.send('gps-ide:fullscreen-changed', false)
+      })
       const positionTrafficLights = () => {
         if (!mac || typeof window.setWindowButtonPosition !== 'function') return
         try { window.setWindowButtonPosition({ x: 16, y: 13 }) } catch {}

@@ -51,6 +51,10 @@
   user-select: none;
 }
 
+.gps-ide-windowShell.is-nativeWindow.is-nativeFullscreen .gps-ide-header {
+  padding-left: 12px;
+}
+
 .gps-ide-windowShell.is-nativeWindow .gps-ide-headerButton {
   -webkit-app-region: no-drag;
 }
@@ -1151,7 +1155,11 @@ body[data-ds-dark-theme] .gps-ide {
   overflow-x: auto;
   overflow-y: hidden;
   border-bottom: 1px solid var(--dsw-alias-border-l1);
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.gps-ide-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .gps-ide-tab {

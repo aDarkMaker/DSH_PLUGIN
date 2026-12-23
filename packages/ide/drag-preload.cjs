@@ -15,3 +15,15 @@ contextBridge.exposeInMainWorld('__gpsIdeDesktopDrag', {
     return ipcRenderer.invoke('gps-ide:drag-out', valid).then(() => true, () => false)
   },
 })
+
+contextBridge.exposeInMainWorld('__gpsIdeDesktopWindow', {
+  isFullscreen() {
+    return ipcRenderer.invoke('gps-ide:is-fullscreen').then(value => value === true, () => false)
+  },
+  onFullscreenChange(listener) {
+    if (typeof listener !== 'function') return () => {}
+    const handler = (_event, fullscreen) => { listener(fullscreen === true) }
+    ipcRenderer.on('gps-ide:fullscreen-changed', handler)
+    return () => { ipcRenderer.removeListener('gps-ide:fullscreen-changed', handler) }
+  },
+})

@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 const css = readFileSync(path.join(import.meta.dir, '../src/client/styles.css'), 'utf8')
+const nativeWindowSource = readFileSync(path.join(import.meta.dir, '../src/native-window.ts'), 'utf8')
+const preloadSource = readFileSync(path.join(import.meta.dir, '../drag-preload.cjs'), 'utf8')
 
 function braceBlock(source: string, start: number): string {
   let depth = 0
@@ -66,6 +68,33 @@ describe('IDE stylesheet guard', () => {
     expect(start).toBeGreaterThanOrEqual(0)
     const rule = css.slice(start, css.indexOf('}', start) + 1)
     expect(rule).toContain('-webkit-app-region: no-drag')
+  })
+
+  test('removes the traffic-light inset when the native window is fullscreen', () => {
+    const normalStart = css.indexOf('.gps-ide-windowShell.is-nativeWindow .gps-ide-header {')
+    expect(normalStart).toBeGreaterThanOrEqual(0)
+    expect(css.slice(normalStart, css.indexOf('}', normalStart) + 1)).toContain('padding-left: 96px')
+    const fullscreenStart = css.indexOf('.gps-ide-windowShell.is-nativeWindow.is-nativeFullscreen .gps-ide-header {')
+    expect(fullscreenStart).toBeGreaterThanOrEqual(0)
+    expect(css.slice(fullscreenStart, css.indexOf('}', fullscreenStart) + 1)).toContain('padding-left: 12px')
+  })
+
+  test('keeps horizontal tab scrolling available without drawing a scrollbar', () => {
+    const start = css.indexOf('.gps-ide-tabs {')
+    expect(start).toBeGreaterThanOrEqual(0)
+    const rule = css.slice(start, css.indexOf('}', start) + 1)
+    expect(rule).toContain('overflow-x: auto')
+    expect(rule).toContain('scrollbar-width: none')
+    expect(css).toContain('.gps-ide-tabs::-webkit-scrollbar {\n  display: none;\n}')
+  })
+
+  test('forwards native fullscreen changes through the IDE preload bridge', () => {
+    expect(nativeWindowSource).toContain("window.on('enter-full-screen'")
+    expect(nativeWindowSource).toContain("window.on('leave-full-screen'")
+    expect(nativeWindowSource).toContain("'gps-ide:fullscreen-changed'")
+    expect(nativeWindowSource).toContain("'gps-ide:is-fullscreen'")
+    expect(preloadSource).toContain("ipcRenderer.on('gps-ide:fullscreen-changed'")
+    expect(preloadSource).toContain("ipcRenderer.invoke('gps-ide:is-fullscreen')")
   })
 
   test('keeps the tree width constrained and uses a slim custom Explorer scrollbar', () => {

@@ -13,4 +13,8 @@ interface Window {
     getPathForFile(file: File): string
     startDrag(paths: readonly string[]): Promise<unknown>
   }
+  readonly __gpsIdeDesktopWindow?: {
+    isFullscreen(): Promise<boolean>
+    onFullscreenChange(listener: (fullscreen: boolean) => void): () => void
+  }
 }

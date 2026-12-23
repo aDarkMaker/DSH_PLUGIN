@@ -8,6 +8,7 @@ import type { SidebarRightService, WebTerminalsService } from './terminal-api.ts
 import type { WorkspaceFilesRemoteService } from './file-watch.ts'
 import type { ProfileRemote, ProfileSkinService } from './profile-view.tsx'
 import type { OpenFolderServices } from './open-folder.ts'
+import { useNativeFullscreen } from './native-window-state.ts'
 
 const PANEL_ID = 'ide'
 
@@ -87,6 +88,8 @@ function windowRequestFromHash(): { readonly sessionId: string; readonly native:
 function IdeWindowHost(props: any): ReactNode {
   const layer = useRef<HTMLDivElement | null>(null)
   const Portal = props.useDocumentPortal()
+  const native = props.native === true
+  const fullscreen = useNativeFullscreen(native)
   useLayoutEffect(() => {
     const node = layer.current
     if (node === null) return
@@ -107,7 +110,7 @@ function IdeWindowHost(props: any): ReactNode {
   }, [])
   return (
     <Portal>
-      <div ref={layer} className={`gps-ide-windowShell${props.native ? ' is-nativeWindow' : ''}`} data-shortcut-modal="ide" role="dialog" aria-modal="true">
+      <div ref={layer} className={`gps-ide-windowShell${native ? ' is-nativeWindow' : ''}${fullscreen ? ' is-nativeFullscreen' : ''}`} data-shortcut-modal="ide" role="dialog" aria-modal="true">
         <IdePage
           api={props.api}
           t={props.t}
