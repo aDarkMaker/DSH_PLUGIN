@@ -1,8 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { IDE_STYLE_PARTS } from '../src/client/style-parts.ts'
 
-const css = readFileSync(path.join(import.meta.dir, '../src/client/styles.css'), 'utf8')
+const css = IDE_STYLE_PARTS
+  .map(part => readFileSync(path.join(import.meta.dir, '../src/client/styles', part), 'utf8'))
+  .join('\n')
 const nativeWindowSource = readFileSync(path.join(import.meta.dir, '../src/native-window.ts'), 'utf8')
 const preloadSource = readFileSync(path.join(import.meta.dir, '../drag-preload.cjs'), 'utf8')
 

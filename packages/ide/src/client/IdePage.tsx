@@ -1,8 +1,8 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore,
-  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactElement,
+  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactElement,
 } from 'react'
-import type { IdeEntry, IdeTarget, IdeTypecheckResult } from '../types.ts'
+import type { IdeEntry, IdeTypecheckResult } from '../types.ts'
 import type { WorkspaceListObserver } from './session-tracker.ts'
 import type { ProfileRemote } from './profile-view.tsx'
 import type { CodeIdeRemote } from './api.ts'
@@ -18,7 +18,7 @@ import { SearchPanel } from './SearchPanel.tsx'
 import {
   definitionHoverInfo, resolveDefinitionAt, type DefinitionFiles, type DefinitionHoverInfo,
 } from './definition.ts'
-import { fuzzyRanges, orderQuickFiles, scoreFile } from './file-search.ts'
+import { orderQuickFiles, scoreFile } from './file-search.ts'
 import { PreviewPane, defaultPreviewMode, previewKindFor } from './PreviewPane.tsx'
 import { EnvironmentStatusBar } from './EnvironmentStatus.tsx'
 import { NoticeToast } from './NoticeToast.tsx'
@@ -39,198 +39,24 @@ import {
 import {
   editorCommandMatchesShortcut, getIdeEditorContributions, subscribeIdeEditorContributions, type IdeEditorCommand,
 } from './editor-extension-api.ts'
-import {
-  IdeBottomPanel, type IdeConsoleEntry, type IdePanelTab, type IdePortsView,
-} from './IdeBottomPanel.tsx'
+import { IdeBottomPanel, type IdeConsoleEntry } from './IdeBottomPanel.tsx'
 import { TREE_CLOSE_MS } from './motion.ts'
-import {
-  PANEL_HEIGHT_STORAGE_KEY, PANEL_MIN_HEIGHT, clampPanelHeight, defaultPanelHeight, panelMaxHeight,
-} from './panel-size.ts'
+import { PANEL_MIN_HEIGHT, clampPanelHeight, panelMaxHeight } from './panel-size.ts'
 import { workspaceFolderName } from './workspace-name.ts'
 import { workspacePath } from './workspace-path.ts'
 import { ProfileChip, profileBackgroundStyle, useProfileSkin } from './profile-view.tsx'
-import type {
-  SidebarRightService, TerminalViewHandle, WebTerminalsService,
-} from './terminal-api.ts'
-import cssText from './styles.css'
-
-type Translate = (key: string) => string
-
-interface TextBuffer {
-  readonly kind: 'text'
-  readonly content: string
-  readonly saved: string
-  readonly version: string
-  readonly eol: 'lf' | 'crlf' | 'none'
-  readonly size?: number
-  readonly saving?: boolean
-  readonly saveError?: string | null
-  readonly conflict?: boolean
-  readonly changedLines: readonly number[]
-  readonly viewMode?: 'source' | 'preview'
-}
-
-interface StatusBuffer {
-  readonly kind: 'loading' | 'binary' | 'too-large' | 'error'
-  readonly message?: string
-  readonly size?: number
-}
-
-type BufferState = TextBuffer | StatusBuffer
-
-interface UiState {
-  readonly target: IdeTarget | null
-  readonly targetLoading: boolean
-  readonly targetError: string | null
-  readonly expanded: readonly string[]
-  readonly dirEntries: Readonly<Record<string, readonly IdeEntry[]>>
-  readonly dirLoading: Readonly<Record<string, boolean>>
-  readonly dirErrors: Readonly<Record<string, string>>
-  readonly tabs: readonly string[]
-  readonly active: string | null
-  readonly files: Readonly<Record<string, BufferState>>
-}
-
-interface QuickOpenState {
-  readonly status: 'loading' | 'ready' | 'error'
-  readonly paths: readonly string[]
-  readonly truncated: boolean
-  readonly query: string
-  readonly index: number
-  readonly message?: string
-}
-
-interface DialogAction {
-  readonly label: string
-  readonly tone?: 'primary' | 'danger'
-  readonly run: () => void | boolean | Promise<void | boolean>
-}
-
-interface ConfirmDialogState {
-  readonly message: string
-  readonly title?: string
-  readonly actions: readonly DialogAction[]
-}
-
-const CACHE = new Map<string, UiState>()
-
-function emptyUi(): UiState {
-  return {
-    target: null,
-    targetLoading: true,
-    targetError: null,
-    expanded: [''],
-    dirEntries: {},
-    dirLoading: {},
-    dirErrors: {},
-    tabs: [],
-    active: null,
-    files: {},
-  }
-}
-
-function loadingBuffer(): StatusBuffer {
-  return { kind: 'loading' }
-}
-
-function normalizeLf(content: string): string {
-  return content.replaceAll('\r\n', '\n').replaceAll('\r', '\n')
-}
-
-function basename(path: string): string {
-  return path.slice(path.lastIndexOf('/') + 1)
-}
-
-function ancestorDirs(path: string): string[] {
-  const parts = path.split('/').filter(Boolean)
-  const result: string[] = []
-  for (let index = 1; index < parts.length; index += 1) result.push(parts.slice(0, index).join('/'))
-  return result
-}
-
-function relativeDirs(path: string): string[] {
-  const parts = path.split('/').filter(Boolean)
-  const result: string[] = []
-  for (let index = 0; index < parts.length - 1; index += 1) result.push(parts.slice(0, index + 1).join('/'))
-  return result
-}
-
-function parentDirectory(path: string): string {
-  const slash = path.lastIndexOf('/')
-  return slash < 0 ? '' : path.slice(0, slash)
-}
-
-function replacePathPrefix(path: string, from: string, to: string): string {
-  if (path === from) return to
-  return path.startsWith(`${from}/`) ? `${to}${path.slice(from.length)}` : path
-}
-
-function isPathInside(path: string, parent: string): boolean {
-  return path === parent || path.startsWith(`${parent}/`)
-}
-
-function cleanEditorPath(input: string): string {
-  return input.trim().replaceAll('\\', '/').replace(/^\/+/, '').replace(/\/+$/, '')
-}
-
-const TERMINAL_TAB_ID = 'ide-terminal'
-const NO_CHANGED_LINES: readonly number[] = []
-
-interface TerminalTabMeta {
-  readonly id: string
-  readonly key: string
-  readonly contentId: string
-}
-
-interface TerminalTab extends TerminalTabMeta {
-  readonly view: TerminalViewHandle
-  readonly label: string
-}
-
-const TERMINAL_TABS_STORAGE_PREFIX = 'dsh.ide.terminals.'
-
-function storedTerminalTabs(sessionId: string): TerminalTabMeta[] {
-  try {
-    const stored = localStorage.getItem(`${TERMINAL_TABS_STORAGE_PREFIX}${sessionId}`)
-    if (stored !== null) {
-      const parsed: unknown = JSON.parse(stored)
-      if (!Array.isArray(parsed)) return []
-      const seen = new Set<string>()
-      const result: TerminalTabMeta[] = []
-      for (const item of parsed) {
-        if (typeof item !== 'object' || item === null) continue
-        const value = item as Record<string, unknown>
-        if (typeof value.id !== 'string' || typeof value.key !== 'string' || typeof value.contentId !== 'string') continue
-        if (value.id === '' || value.key === '' || value.contentId === '' || seen.has(value.id)) continue
-        seen.add(value.id)
-        result.push({ id: value.id, key: value.key, contentId: value.contentId })
-      }
-      return result
-    }
-    const legacy = localStorage.getItem(`dsh.ide.terminal.content.${sessionId}`)
-    if (legacy !== null && legacy !== '') {
-      return [{ id: 'default', key: TERMINAL_TAB_ID, contentId: legacy }]
-    }
-  } catch {}
-  return []
-}
-
-function rememberTerminalTabs(sessionId: string, tabs: readonly TerminalTabMeta[]): void {
-  try {
-    localStorage.setItem(`${TERMINAL_TABS_STORAGE_PREFIX}${sessionId}`, JSON.stringify(tabs.map(({ id, key, contentId }) => ({
-      id, key, contentId,
-    }))))
-  } catch {}
-}
-
-function freshTerminalTab(sessionId: string): TerminalTabMeta {
-  const id = `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
-  return {
-    id,
-    key: `ide-terminal:${id}`,
-    contentId: `ide-terminal:${sessionId}:${id}`,
-  }
-}
+import type { SidebarRightService, WebTerminalsService } from './terminal-api.ts'
+import {
+  CACHE, NO_CHANGED_LINES, basename, cleanEditorPath, emptyUi, isPathInside, loadingBuffer, normalizeLf,
+  parentDirectory, recentStorageKey, relativeDirs, replacePathPrefix, storedRecentFiles, workspaceTitleFor,
+  type BufferState, type ConfirmDialogState, type DialogAction, type QuickOpenState, type StatusBuffer,
+  type Translate, type UiState,
+} from './ide-page-model.ts'
+import { useIdeTerminalDock } from './use-ide-terminal-dock.ts'
+import { IdeConfirmDialog } from './IdeConfirmDialog.tsx'
+import { IdeTabs } from './IdeTabs.tsx'
+import { QuickOpenDialog } from './QuickOpenDialog.tsx'
+import cssText from './styles.ts'
 
 export interface IdePageProps {
   readonly api: CodeIdeRemote
@@ -243,76 +69,6 @@ export interface IdePageProps {
   readonly workspaces: WorkspaceListObserver
   readonly profileRemote: ProfileRemote | undefined
   readonly folderServices: OpenFolderServices
-}
-
-function workspaceTitleFor(workspaces: WorkspaceListObserver, sessionId: string): string {
-  for (const workspace of workspaces.getSnapshot().items) {
-    if (workspace.sessionIds.includes(sessionId)) return workspace.title
-  }
-  return ''
-}
-
-function storedPanelHeight(): number {
-  let stored: number | null = null
-  try {
-    const raw = window.localStorage.getItem(PANEL_HEIGHT_STORAGE_KEY)
-    if (raw !== null) {
-      const parsed = Number(raw)
-      if (Number.isFinite(parsed)) stored = parsed
-    }
-  } catch {
-    stored = null
-  }
-  return stored === null ? defaultPanelHeight(window.innerHeight) : clampPanelHeight(stored, window.innerHeight)
-}
-
-function recentStorageKey(sessionId: string): string {
-  return `gps-ide.quick-recent.${sessionId}`
-}
-
-function storedRecentFiles(sessionId: string): readonly string[] {
-  try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(recentStorageKey(sessionId)) ?? '[]')
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string').slice(0, 12) : []
-  } catch {
-    return []
-  }
-}
-
-function trapDialogFocus(event: ReactKeyboardEvent<HTMLElement>): void {
-  if (event.key !== 'Tab') return
-  const dialog = event.currentTarget.querySelector<HTMLElement>('.gps-ide-dialog')
-  if (dialog === null) return
-  const items = [...dialog.querySelectorAll<HTMLElement>(
-    'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
-  )].filter(item => item.getAttribute('aria-hidden') !== 'true')
-  if (items.length === 0) {
-    event.preventDefault()
-    dialog.focus()
-    return
-  }
-  const first = items[0]!
-  const last = items[items.length - 1]!
-  const active = document.activeElement
-  if (event.shiftKey ? active === first || !dialog.contains(active) : active === last || !dialog.contains(active)) {
-    event.preventDefault()
-    const target = event.shiftKey ? last : first
-    target.focus()
-  }
-}
-
-function FuzzyText({ text, query }: { readonly text: string; readonly query: string }): ReactElement {
-  const ranges = fuzzyRanges(text, query)
-  if (ranges.length === 0) return <>{text}</>
-  const parts: ReactElement[] = []
-  let cursor = 0
-  ranges.forEach((range, index) => {
-    if (range.start > cursor) parts.push(<span key={`gap-${index}`}>{text.slice(cursor, range.start)}</span>)
-    parts.push(<mark key={`hit-${index}`}>{text.slice(range.start, range.end)}</mark>)
-    cursor = range.end
-  })
-  if (cursor < text.length) parts.push(<span key="tail">{text.slice(cursor)}</span>)
-  return <>{parts}</>
 }
 
 export function IdePage({
@@ -391,7 +147,7 @@ function IdeWorkspace({
     }
   })
   const [folderFlow, setFolderFlow] = useState<{ readonly busy: boolean } | null>(null)
-  const [cursor, setCursor] = useState<{ readonly line: number; readonly column: number } | null>(null)
+  const [, setCursor] = useState<{ readonly line: number; readonly column: number } | null>(null)
   const [targetAttempt, setTargetAttempt] = useState(0)
   const [quick, setQuick] = useState<QuickOpenState | null>(null)
   const [recentFiles, setRecentFiles] = useState<readonly string[]>(() => storedRecentFiles(sessionId))
@@ -422,20 +178,8 @@ function IdeWorkspace({
   const draftRef = useRef(draft)
   draftRef.current = draft
   const [focusMode, setFocusMode] = useState(false)
-  const [panelOpen, setPanelOpen] = useState(false)
-  const [panelTab, setPanelTab] = useState<IdePanelTab>('terminal')
-  const [panelHeight, setPanelHeight] = useState(storedPanelHeight)
-  const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight)
-  const panelDock = useRef<HTMLDivElement | null>(null)
-  const panelResizeCleanup = useRef<(() => void) | null>(null)
-  const [terminalTabs, setTerminalTabs] = useState<readonly TerminalTab[]>([])
-  const [activeTerminalId, setActiveTerminalId] = useState<string | null>(null)
-  const [terminalHydrated, setTerminalHydrated] = useState(false)
-  const terminalOrdinal = useRef(0)
   const [consoleEntries, setConsoleEntries] = useState<readonly IdeConsoleEntry[]>([])
   const consoleId = useRef(0)
-  const [ports, setPorts] = useState<IdePortsView>({ status: 'idle', items: [] })
-  const portsToken = useRef(0)
   const [closingDirs, setClosingDirs] = useState<readonly string[]>([])
   const closingTimers = useRef(new Map<string, number>())
   const profileSkin = useProfileSkin(profileRemote)
@@ -474,12 +218,6 @@ function IdeWorkspace({
   }, [])
 
   useEffect(() => {
-    try {
-      window.localStorage.setItem(PANEL_HEIGHT_STORAGE_KEY, String(panelHeight))
-    } catch {}
-  }, [panelHeight])
-
-  useEffect(() => {
     const active = state.active
     if (active === null) return
     setRecentFiles(previous => {
@@ -502,21 +240,6 @@ function IdeWorkspace({
     } catch {}
   }, [sessionId, state.active, state.expanded, state.tabs, uiHydrated])
 
-  useEffect(() => {
-    if (terminalHydrated) rememberTerminalTabs(sessionId, terminalTabs)
-  }, [sessionId, terminalHydrated, terminalTabs])
-
-  useEffect(() => {
-    const onResize = (): void => {
-      setViewportHeight(window.innerHeight)
-      setPanelHeight(current => clampPanelHeight(current, window.innerHeight))
-    }
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
-
-  useEffect(() => () => { panelResizeCleanup.current?.() }, [])
-
   const update = useCallback((work: (previous: UiState) => UiState): void => {
     setState(previous => {
       const next = work(previous)
@@ -530,6 +253,16 @@ function IdeWorkspace({
     const time = new Date().toLocaleTimeString(undefined, { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
     setConsoleEntries(previous => [...previous.slice(-199), { id: consoleId.current, time, level, message }])
   }, [])
+
+  const {
+    panelDock, panelOpen, panelTab, panelHeight, viewportHeight,
+    terminalTabs, activeTerminalId, ports, refreshPorts,
+    openPanel, startPanelResize, resizePanelByKey, resetPanelHeight,
+    newTerminal, activateTerminal, closeTerminal, setPanelOpen,
+  } = useIdeTerminalDock({
+    api, sessionId, visible, t, terminals, sidebarRight, appendConsole,
+    shortcutBlocked: quick !== null || confirmDialog !== null || typecheckDialogOpen,
+  })
 
   const pushNotice = useCallback((key: string, message: string, tone: NoticeTone = 'info'): void => {
     if (notificationSettingsRef.current.mutedKeys.includes(key)) return
@@ -580,163 +313,6 @@ function IdeWorkspace({
     }
   }, [appendConsole, confirmBusy])
 
-  const openPanel = useCallback((tab: IdePanelTab): void => {
-    if (tab === 'terminal' && terminalTabs.length === 0) {
-      const restored = terminalHydrated ? [] : storedTerminalTabs(sessionId)
-      const metas = restored.length > 0 ? restored : [freshTerminalTab(sessionId)]
-      const next = metas.map((meta, index) => ({
-        ...meta,
-        label: `${t('terminal')} ${index + 1}`,
-        view: terminals.view(sessionId, meta.key, meta.contentId),
-      }))
-      terminalOrdinal.current = Math.max(terminalOrdinal.current, next.length)
-      setTerminalTabs(next)
-      setActiveTerminalId(next[0]?.id ?? null)
-      setTerminalHydrated(true)
-    }
-    setPanelTab(tab)
-    setPanelOpen(true)
-  }, [sessionId, t, terminalHydrated, terminalTabs.length, terminals])
-
-  const toggleTerminal = useCallback((): void => {
-    if (panelOpen && panelTab === 'terminal' && activeTerminalId !== null) setPanelOpen(false)
-    else openPanel('terminal')
-  }, [activeTerminalId, openPanel, panelOpen, panelTab])
-
-  const commitPanelHeight = useCallback((height: number): void => {
-    setPanelHeight(clampPanelHeight(height, window.innerHeight))
-  }, [])
-
-  const startPanelResize = useCallback((event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (event.button !== 0) return
-    event.preventDefault()
-    panelResizeCleanup.current?.()
-    const handle = event.currentTarget
-    const pointerId = event.pointerId
-    const dock = panelDock.current
-    const startY = event.clientY
-    const startHeight = clampPanelHeight(panelHeight, window.innerHeight)
-    let latest = startHeight
-    let frame: number | undefined
-    let detached = false
-    const applyFrame = (): void => {
-      frame = undefined
-      dock?.style.setProperty('--gps-ide-panel-height', `${latest}px`)
-    }
-    const detach = (): void => {
-      if (detached) return
-      detached = true
-      if (frame !== undefined) {
-        window.cancelAnimationFrame(frame)
-        frame = undefined
-      }
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', finish)
-      window.removeEventListener('pointercancel', finish)
-      window.removeEventListener('blur', finish)
-      try {
-        if (handle.hasPointerCapture(pointerId)) handle.releasePointerCapture(pointerId)
-      } catch {}
-      handle.classList.remove('is-dragging')
-      document.body.classList.remove('gps-ide-panelResizing')
-      panelResizeCleanup.current = null
-    }
-    const move = (moveEvent: PointerEvent): void => {
-      latest = clampPanelHeight(startHeight + startY - moveEvent.clientY, window.innerHeight)
-      if (frame === undefined) frame = window.requestAnimationFrame(applyFrame)
-    }
-    const finish = (): void => {
-      if (detached) return
-      detach()
-      if (dock !== null) {
-        dock.style.removeProperty('transition')
-        dock.style.setProperty('--gps-ide-panel-height', `${latest}px`)
-      }
-      setPanelHeight(latest)
-    }
-    document.body.classList.add('gps-ide-panelResizing')
-    handle.classList.add('is-dragging')
-    try { handle.setPointerCapture(pointerId) } catch {}
-    if (dock !== null) {
-      dock.style.transition = 'none'
-      dock.style.setProperty('--gps-ide-panel-height', `${startHeight}px`)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', finish)
-    window.addEventListener('pointercancel', finish)
-    window.addEventListener('blur', finish)
-    panelResizeCleanup.current = detach
-  }, [panelHeight])
-
-  const resizePanelByKey = useCallback((event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    let next: number
-    if (event.key === 'ArrowUp') next = panelHeight + 16
-    else if (event.key === 'ArrowDown') next = panelHeight - 16
-    else if (event.key === 'Home') next = PANEL_MIN_HEIGHT
-    else if (event.key === 'End') next = panelMaxHeight(window.innerHeight)
-    else return
-    event.preventDefault()
-    commitPanelHeight(next)
-  }, [commitPanelHeight, panelHeight])
-
-  const resetPanelHeight = useCallback((): void => {
-    commitPanelHeight(defaultPanelHeight(window.innerHeight))
-  }, [commitPanelHeight])
-
-  const newTerminal = useCallback((): void => {
-    const meta = freshTerminalTab(sessionId)
-    terminalOrdinal.current += 1
-    const next: TerminalTab = {
-      ...meta,
-      label: `${t('terminal')} ${terminalOrdinal.current}`,
-      view: terminals.view(sessionId, meta.key, meta.contentId),
-    }
-    setTerminalTabs(previous => [...previous, next])
-    setActiveTerminalId(next.id)
-    setTerminalHydrated(true)
-    setPanelTab('terminal')
-    setPanelOpen(true)
-  }, [sessionId, t, terminals])
-
-  const activateTerminal = useCallback((id: string): void => {
-    setActiveTerminalId(id)
-    setPanelTab('terminal')
-    setPanelOpen(true)
-  }, [])
-
-  const closeTerminal = useCallback((id: string): void => {
-    const index = terminalTabs.findIndex(tab => tab.id === id)
-    if (index < 0) return
-    const closing = terminalTabs[index]!
-    terminals.close(sessionId, closing.key, closing.contentId, closing.view.id)
-    const next = terminalTabs.filter(tab => tab.id !== id)
-    setTerminalTabs(next)
-    setActiveTerminalId(current => {
-      if (current !== id) return current
-      return next[Math.min(index, next.length - 1)]?.id ?? null
-    })
-  }, [sessionId, terminalTabs, terminals])
-
-  const refreshPorts = useCallback(async (): Promise<void> => {
-    const token = ++portsToken.current
-    setPorts(previous => ({ ...previous, status: 'loading', message: undefined }))
-    const result = await api.ports(sessionId, new AbortController().signal)
-    if (token !== portsToken.current) return
-    if (!result.ok) {
-      setPorts(previous => ({ ...previous, status: 'error', message: result.error.message }))
-      appendConsole('error', `Ports: ${result.error.message}`)
-      return
-    }
-    setPorts({ status: 'ready', items: result.value, updatedAt: Date.now() })
-  }, [api, appendConsole, sessionId])
-
-  useEffect(() => {
-    if (!panelOpen || panelTab !== 'ports' || !visible) return
-    void refreshPorts()
-    const timer = window.setInterval(() => { void refreshPorts() }, 3000)
-    return () => window.clearInterval(timer)
-  }, [panelOpen, panelTab, refreshPorts, visible])
-
   useEffect(() => {
     const onError = (event: ErrorEvent): void => { appendConsole('error', event.message) }
     const onUnhandled = (event: PromiseRejectionEvent): void => {
@@ -749,43 +325,6 @@ function IdeWorkspace({
       window.removeEventListener('unhandledrejection', onUnhandled)
     }
   }, [appendConsole])
-
-  useEffect(() => {
-    if (terminalTabs.length === 0) return
-    const sidebarTerminals = (): readonly { sessionId: string; tabId: string; contentId: string; kind: string }[] =>
-      sidebarRight.openTabs.getSnapshot().filter(tab => tab.kind === 'terminal')
-    const syncHolds = (): void => {
-      terminals.retainTabs([
-        ...sidebarTerminals(),
-        ...terminalTabs.map(tab => ({
-          sessionId,
-          tabId: tab.key,
-          contentId: tab.contentId,
-          kind: 'terminal',
-        })),
-      ])
-    }
-    syncHolds()
-    const unsubscribe = sidebarRight.openTabs.subscribe(syncHolds)
-    return () => {
-      unsubscribe()
-      terminals.retainTabs(sidebarTerminals())
-    }
-  }, [sessionId, sidebarRight, terminalTabs, terminals])
-
-  useEffect(() => {
-    if (!visible) return
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
-      if (event.key.toLowerCase() !== 'j') return
-      if (quick !== null || confirmDialog !== null || typecheckDialogOpen) return
-      event.preventDefault()
-      event.stopPropagation()
-      if (!event.repeat) toggleTerminal()
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [confirmDialog, quick, toggleTerminal, typecheckDialogOpen, visible])
 
   const hasDirtyBuffers = Object.values(state.files)
     .some(buffer => buffer.kind === 'text' && buffer.content !== buffer.saved)
@@ -2256,49 +1795,17 @@ function IdeWorkspace({
           </aside>
 
           <section className="gps-ide-main">
-            <div ref={tabsRef} className="gps-ide-tabs" role="tablist" aria-label={t('files')}>
-              {state.tabs.map((path, index) => {
-                const buffer = state.files[path]
-                const isDirty = buffer !== undefined && buffer.kind === 'text' && buffer.content !== buffer.saved
-                const isChanged = buffer !== undefined && buffer.kind === 'text' && buffer.changedLines.length > 0
-                return (
-                  <div
-                    key={path}
-                    className={`gps-ide-tab${state.active === path ? ' is-active' : ''}${isChanged ? ' is-changed' : ''}`}
-                    onAuxClick={event => {
-                      if (event.button !== 1) return
-                      event.preventDefault()
-                      closeTab(path)
-                    }}
-                    onContextMenu={event => {
-                      event.preventDefault()
-                      openTabMenu(path, event.clientX, event.clientY)
-                    }}
-                  >
-                    <button
-                      className="gps-ide-tabButton"
-                      role="tab"
-                      aria-selected={state.active === path}
-                      tabIndex={state.active === path || state.active === null && index === 0 ? 0 : -1}
-                      title={path}
-                      onClick={() => activateTab(path)}
-                      onKeyDown={event => handleTabKey(event, path)}
-                    >
-                      <FileIcon name={basename(path)} />
-                      <span className="gps-ide-tabName">{basename(path)}</span>
-                      {isDirty && <span className="gps-ide-dirtyMark" aria-label={t('unsaved')}>●</span>}
-                      {isChanged && !isDirty && <span className="gps-ide-changedMark" aria-label={t('conflict')}>●</span>}
-                    </button>
-                    <button
-                      className="gps-ide-tabClose"
-                      aria-label={`${t('closeTab')}: ${path}`}
-                      title={t('closeTab')}
-                      onClick={() => closeTab(path)}
-                    >×</button>
-                  </div>
-                )
-              })}
-            </div>
+            <IdeTabs
+              tabs={state.tabs}
+              files={state.files}
+              active={state.active}
+              t={t}
+              containerRef={tabsRef}
+              onActivate={activateTab}
+              onClose={path => { void closeTab(path) }}
+              onKey={handleTabKey}
+              onMenu={openTabMenu}
+            />
             <div className="gps-ide-editorStage">
               <div
                 className={`gps-ide-codeWindow${focusMode ? ' is-focus' : ''}${activeText === undefined && !previewActive ? ' is-veiled' : ''}${previewActive ? ' is-preview' : ''}`}
@@ -2519,90 +2026,26 @@ function IdeWorkspace({
       />
 
       {confirmDialog !== null && (
-        <div
-          className="gps-ide-dialogBackdrop"
-          onMouseDown={event => { if (!confirmBusy && event.target === event.currentTarget) setConfirmDialog(null) }}
-        >
-          <div
-            className="gps-ide-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-label={confirmDialog.title ?? t('confirm')}
-            tabIndex={-1}
-            onKeyDown={event => {
-              trapDialogFocus(event)
-              if (event.key === 'Escape' && !confirmBusy) {
-                event.preventDefault()
-                event.stopPropagation()
-                setConfirmDialog(null)
-              }
-            }}
-          >
-            {confirmDialog.title !== undefined && <div className="gps-ide-dialogTitle">{confirmDialog.title}</div>}
-            <div className="gps-ide-dialogMessage">{confirmDialog.message}</div>
-            <div className="gps-ide-dialogActions">
-              <button type="button" autoFocus disabled={confirmBusy} className="gps-ide-button" onClick={() => setConfirmDialog(null)}>{t('cancel')}</button>
-              {confirmDialog.actions.map(action => (
-                <button
-                  key={action.label}
-                  type="button"
-                  disabled={confirmBusy}
-                  className={`gps-ide-button${action.tone === 'danger' ? ' is-danger' : action.tone === 'primary' ? ' is-primary' : ''}`}
-                  onClick={() => { void runConfirmAction(action) }}
-                >{action.label}</button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <IdeConfirmDialog
+          dialog={confirmDialog}
+          busy={confirmBusy}
+          t={t}
+          onClose={() => setConfirmDialog(null)}
+          onRun={action => { void runConfirmAction(action) }}
+        />
       )}
 
       {quick !== null && (
-        <div
-          className="gps-ide-quickBackdrop"
-          onMouseDown={event => { if (event.target === event.currentTarget) closeQuick() }}
-        >
-          <div className="gps-ide-quick" role="dialog" aria-modal="true" aria-label={t('quickOpen')} onKeyDown={handleQuickKey}>
-            <div className="gps-ide-quickTop">
-              <span className="gps-ide-quickMark">⌕</span>
-              <input
-                className="gps-ide-quickInput"
-                autoFocus
-                value={quick.query}
-                placeholder={t('quickOpenPlaceholder')}
-                onChange={event => setQuick({ ...quick, query: event.target.value, index: 0 })}
-                aria-label={t('quickOpenPlaceholder')}
-              />
-            </div>
-            {quick.status === 'loading' && <div className="gps-ide-quickMessage">{t('loading')}</div>}
-            {quick.status === 'error' && <div className="gps-ide-quickMessage">{t('quickOpenFailed')}: {quick.message}</div>}
-            {quick.status === 'ready' && quickResults.length === 0 && (
-              <div className="gps-ide-quickMessage">{t('quickOpenEmpty')}</div>
-            )}
-            {quick.status === 'ready' && quickResults.length > 0 && (
-              <div className="gps-ide-quickResults" role="listbox">
-                {quickResults.map((path, index) => (
-                  <button
-                    key={path}
-                    role="option"
-                    aria-selected={index === quick.index}
-                    title={path}
-                    className={`gps-ide-quickResult${index === quick.index ? ' is-selected' : ''}`}
-                    onMouseEnter={() => setQuick({ ...quick, index })}
-                    onClick={() => openFileNow(path)}
-                  >
-                    <FileIcon name={basename(path)} />
-                    <span className="gps-ide-quickName"><FuzzyText text={basename(path)} query={quick.query} /></span>
-                    <span className="gps-ide-quickDir"><FuzzyText text={path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '.'} query={quick.query} /></span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="gps-ide-quickFooter">
-              {t('quickOpenHint')}
-              {quick.truncated && <span> · {quick.paths.length}+</span>}
-            </div>
-          </div>
-        </div>
+        <QuickOpenDialog
+          quick={quick}
+          results={quickResults}
+          t={t}
+          onClose={closeQuick}
+          onKeyDown={handleQuickKey}
+          onQueryChange={query => setQuick({ ...quick, query, index: 0 })}
+          onSelectIndex={index => setQuick({ ...quick, index })}
+          onSelect={openFileNow}
+        />
       )}
     </div>
   )

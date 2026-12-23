@@ -1,0 +1,377 @@
+.gps-ide-toast {
+  position: absolute;
+  right: 18px;
+  bottom: 38px;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  width: min(360px, calc(100% - 36px));
+  min-height: 44px;
+  padding: 10px 10px 10px 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-overlay);
+  color: var(--dsw-alias-label-primary);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.gps-ide-toast.is-error {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d05252) 42%, var(--dsw-alias-border-l2));
+}
+
+.gps-ide-toastText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gps-ide-toastActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+
+.gps-ide-toastAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  line-height: 0;
+  cursor: pointer;
+}
+
+.gps-ide-toastAction:hover,
+.gps-ide-toastAction[aria-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.gps-ide-toastAction:focus-visible,
+.gps-ide-toastMenuItem:focus-visible,
+.gps-ide-toastDuration:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary) 48%, transparent);
+  outline-offset: -1px;
+}
+
+.gps-ide-toastMenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 1;
+  width: max-content;
+  min-width: 208px;
+  max-width: min(290px, calc(100vw - 24px));
+  padding: 5px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.gps-ide-toastMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gps-ide-toastMenuItem:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gps-ide-toastMenuItem:disabled {
+  color: var(--dsw-alias-label-tertiary);
+  cursor: default;
+  opacity: 0.7;
+}
+
+.gps-ide-toastMenuItem:disabled:hover {
+  background: transparent;
+}
+
+.gps-ide-toastMenuLabel {
+  padding: 7px 8px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gps-ide-toastDurations {
+  display: flex;
+  gap: 3px;
+  padding: 0 4px 5px;
+}
+
+.gps-ide-toastDuration {
+  flex: 1 1 0;
+  padding: 4px 6px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 10.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gps-ide-toastDuration[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8def) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8def) 12%, transparent);
+  color: var(--dsw-alias-label-primary);
+}
+
+.gps-ide-explorerMenu {
+  position: fixed;
+  z-index: 40;
+  min-width: 196px;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 4px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.gps-ide-explorerMenuItem {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gps-ide-explorerMenuItem:hover,
+.gps-ide-explorerMenuItem:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.gps-ide-explorerMenuItem:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.gps-ide-explorerMenuItem.is-danger {
+  color: var(--dsw-alias-state-error-primary, #c35b5b);
+}
+
+.gps-ide-explorerMenuItem.is-danger:hover,
+.gps-ide-explorerMenuItem.is-danger:focus-visible {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c35b5b) 12%, transparent);
+  color: var(--dsw-alias-state-error-primary, #c35b5b);
+}
+
+.gps-ide-explorerMenuSep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--dsw-alias-border-l1);
+}
+
+.gps-ide-quickBackdrop,
+.gps-ide-dialogBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(2px);
+}
+
+.gps-ide-quickBackdrop {
+  align-items: flex-start;
+  padding: 10vh 20px 20px;
+}
+
+.gps-ide-dialogBackdrop {
+  z-index: 24;
+  align-items: center;
+  padding: 24px;
+}
+
+.gps-ide-quick {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: min(64vh, 540px);
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 10px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+
+.gps-ide-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(480px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+}
+
+.gps-ide-dialog:focus {
+  outline: none;
+}
+
+.gps-ide-dialogTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gps-ide-dialogMessage {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.gps-ide-dialogInput {
+  width: 100%;
+  height: 33px;
+  padding: 0 9px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.gps-ide-dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.gps-ide-quickTop {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+
+.gps-ide-quickMark {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.gps-ide-quickInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+}
+
+.gps-ide-quickInput::placeholder {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.gps-ide-quickResults {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 5px;
+}
+
+.gps-ide-quickResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gps-ide-quickResult:hover,
+.gps-ide-quickResult.is-selected {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.gps-ide-quickName {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 65%;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-quickDir {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-quickMessage {
+  padding: 20px 16px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.gps-ide-quickFooter {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-top: 1px solid var(--dsw-alias-border-l1);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+}
+

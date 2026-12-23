@@ -4,6 +4,7 @@ import path from 'node:path'
 import { TREE_CLOSE_MS, TREE_OPEN_MS, TREE_SETTLE_MS, prefersReducedMotion } from '../src/client/motion.ts'
 
 const codeEditor = readFileSync(path.join(import.meta.dir, '../src/client/CodeEditor.tsx'), 'utf8')
+const foldMarker = readFileSync(path.join(import.meta.dir, '../src/client/fold-marker.ts'), 'utf8')
 
 describe('IDE motion timings', () => {
   test('keeps the tree settle window long enough to cover close and rail cross-fade', () => {
@@ -18,8 +19,8 @@ describe('IDE motion timings', () => {
   })
 
   test('limits fold motion to the gutter chevron instead of animating code lines', () => {
-    expect(codeEditor).toContain('foldGutter({ markerDOM: createFoldMarker })')
-    expect(codeEditor).toContain('gps-ide-foldChevron')
+    expect(codeEditor).toContain("foldGutter({ markerDOM: open => buildFoldMarker(open, animateFoldMarkers.current) })")
+    expect(foldMarker).toContain('gps-ide-foldChevron')
     expect(codeEditor).not.toContain('gps-ide-foldCollapse')
     expect(codeEditor).not.toContain('gps-ide-foldReveal')
   })

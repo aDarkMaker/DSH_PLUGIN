@@ -1,0 +1,434 @@
+.gps-ide {
+  --ide-syntax-keyword: #2457b5;
+  --ide-syntax-comment: #687383;
+  --ide-syntax-doc: #566273;
+  --ide-syntax-string: #2b7545;
+  --ide-syntax-number: #93510b;
+  --ide-syntax-function: #1f5ea9;
+  --ide-syntax-type: #6f3ba5;
+  --ide-syntax-property: #304f6e;
+  --ide-syntax-operator: #3d5b86;
+  --ide-syntax-punctuation: #5e6a79;
+  --ide-syntax-tag: #a13b58;
+  --ide-syntax-meta: #7d560e;
+  --ide-syntax-escape: #89600a;
+  --ide-syntax-inserted: #2f7d43;
+  --ide-syntax-deleted: #b63a44;
+  --ide-syntax-invalid: #c2303c;
+  --ide-indent-0: rgb(190 140 0 / 12%);
+  --ide-indent-1: rgb(20 150 80 / 10%);
+  --ide-indent-2: rgb(180 50 170 / 9%);
+  --ide-indent-3: rgb(0 150 170 / 9%);
+  --gps-ide-profile-scrim: linear-gradient(rgb(248 249 251 / 78%), rgb(248 249 251 / 86%));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
+  font-family: var(--dsw-font-family, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  font-size: 12px;
+  line-height: 1.5;
+  color-scheme: light;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.gps-ide-windowShell {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: var(--dsw-alias-bg-layer-1, #232324);
+}
+
+.gps-ide-windowShell.is-nativeWindow .gps-ide-header {
+  padding-left: 96px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+
+.gps-ide-windowShell.is-nativeWindow.is-nativeFullscreen .gps-ide-header {
+  padding-left: 12px;
+}
+
+.gps-ide-windowShell.is-nativeWindow .gps-ide-headerButton {
+  -webkit-app-region: no-drag;
+}
+
+.gps-ide-windowShell.is-nativeWindow .gps-ide-workspaceSwitcher {
+  -webkit-app-region: no-drag;
+}
+
+body[data-ds-dark-theme] .gps-ide {
+  --ide-syntax-keyword: #86aaf7;
+  --ide-syntax-comment: #8e98a8;
+  --ide-syntax-doc: #9eabbd;
+  --ide-syntax-string: #a7cf8e;
+  --ide-syntax-number: #d6a66e;
+  --ide-syntax-function: #91bcff;
+  --ide-syntax-type: #c7b4f1;
+  --ide-syntax-property: #bac7d9;
+  --ide-syntax-operator: #a9bcd8;
+  --ide-syntax-punctuation: #8f9bab;
+  --ide-syntax-tag: #e4a0b1;
+  --ide-syntax-meta: #d5b77e;
+  --ide-syntax-escape: #ebcf8d;
+  --ide-syntax-inserted: #9ccf91;
+  --ide-syntax-deleted: #d98f8f;
+  --ide-syntax-invalid: #ff8f85;
+  --ide-indent-0: rgb(255 255 64 / 7.5%);
+  --ide-indent-1: rgb(127 255 127 / 7.5%);
+  --ide-indent-2: rgb(255 127 255 / 7.5%);
+  --ide-indent-3: rgb(79 236 236 / 7.5%);
+  --gps-ide-profile-scrim: linear-gradient(rgb(14 15 18 / 72%), rgb(14 15 18 / 78%));
+  color-scheme: dark;
+}
+
+.gps-ide *,
+.gps-ide *::before,
+.gps-ide *::after {
+  box-sizing: border-box;
+}
+
+.gps-ide .cm-editor,
+.gps-ide .cm-editor *,
+.gps-ide .xterm,
+.gps-ide .xterm *,
+.gps-ide input,
+.gps-ide textarea,
+.gps-ide [contenteditable='true'],
+.gps-ide .gps-ide-previewContent,
+.gps-ide .gps-ide-previewContent * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.gps-ide img {
+  -webkit-user-drag: none;
+}
+
+.gps-ide .gps-ide-fileIcon {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+
+.gps-ide button,
+.gps-ide input {
+  font: inherit;
+}
+
+.gps-ide button {
+  color: inherit;
+}
+
+.gps-ide button:focus-visible,
+.gps-ide input:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, #4b7ddd);
+  outline-offset: -2px;
+}
+
+.gps-ide .gps-ide-searchInput:focus-visible,
+.gps-ide .gps-ide-quickInput:focus-visible {
+  outline: none;
+}
+
+.gps-ide-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 1px 12px 0 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+  container-type: inline-size;
+}
+
+.gps-ide-headerTarget {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gps-ide-workspaceName {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  max-width: 180px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-workspaceSwitcher {
+  position: relative;
+  min-width: 0;
+  max-width: 210px;
+}
+
+.gps-ide-workspaceButton {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gps-ide-workspaceButton:hover,
+.gps-ide-workspaceButton[aria-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gps-ide-workspaceButton:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.gps-ide-workspaceChevron {
+  flex: 0 0 12px;
+  color: var(--dsw-alias-label-tertiary);
+  transition: transform 140ms ease;
+}
+
+.gps-ide-workspaceButton[aria-expanded='true'] .gps-ide-workspaceChevron {
+  transform: rotate(180deg);
+}
+
+.gps-ide-workspaceMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 35;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 5px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-overlay);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.24);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.gps-ide-workspaceMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gps-ide-workspaceMenuItem:hover,
+.gps-ide-workspaceMenuItem:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gps-ide-workspaceMenuItem svg {
+  flex: 0 0 14px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.gps-ide-workspaceMenuItem.is-recent {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.gps-ide-workspaceRecentName {
+  max-width: 100%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-workspaceRecentPath {
+  max-width: 300px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-workspaceMenuSeparator {
+  height: 1px;
+  margin: 4px;
+  background: var(--dsw-alias-border-l1);
+}
+
+.gps-ide-workspaceMenuLabel {
+  padding: 6px 8px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gps-ide-hostBadge {
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-width: 180px;
+  padding: 2px 7px;
+  border: 1px solid var(--dsw-alias-border-l1);
+  border-radius: 5px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gps-ide-hostBadge.is-remote {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #c88d3e) 45%, transparent);
+  color: var(--dsw-alias-state-warning-primary, #c88d3e);
+}
+
+.gps-ide-headerButton,
+.gps-ide-button,
+.gps-ide-saveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 27px;
+  padding: 0 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gps-ide-headerActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+
+.gps-ide-headerButton {
+  flex: 0 0 auto;
+  height: 28px;
+}
+
+.gps-ide-headerButton:hover:not(:disabled),
+.gps-ide-button:hover:not(:disabled),
+.gps-ide-saveButton:hover:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.gps-ide-headerButton:disabled,
+.gps-ide-saveButton:disabled,
+.gps-ide-button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.gps-ide-headerButton kbd {
+  color: var(--dsw-alias-label-tertiary);
+  font-family: inherit;
+  font-size: 10px;
+}
+
+.gps-ide-button.is-danger {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c35b5b) 50%, transparent);
+  color: var(--dsw-alias-state-error-primary, #c35b5b);
+}
+
+.gps-ide-button.is-primary {
+  border-color: var(--dsw-alias-state-business-primary, #4b7ddd);
+  background: var(--dsw-alias-state-business-primary, #4b7ddd);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+}
+
+
+.gps-ide.has-profileBackground {
+  background-color: var(--dsw-alias-bg-layer-1, #232324);
+  background-image: var(--gps-ide-profile-scrim), var(--gps-ide-profile-background);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.gps-ide-profileChip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 8px 8px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gps-ide-profileChip:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.gps-ide-profileAvatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 0;
+}
+
+.gps-ide-profileAvatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gps-ide-profileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
